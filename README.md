@@ -34,7 +34,7 @@ Hit the **Channels** button, the one with the red light sweeping back and forth 
 - **Countries** are where a channel is registered, not what it speaks. That's why Korean-language MBC America and Persian High Vision TV live under 🇺🇸 United States (both broadcast from Los Angeles). Pick a language first to find them.
 - Tiny countries and genres (1–2 channels) are bundled into groups of six or more, so the lists stay short.
 - Everything is A–Z, numbers sorted like a human would (2 before 10).
-- Search matches names, languages, countries and genres.
+- Search matches names, languages, countries and genres, and slides straight to the results. Accents and spaces don't need to be exact ("tele" finds Télé, "aljazeera" finds Al Jazeera). If your chosen language or country hides every match, it tells you and offers **Search all**.
 - On a phone, swipe sideways from anywhere on the columns. After you choose a country, the Channels column stretches to fill the screen so names show in full.
 
 Every channel wears a little badge on its name line:
@@ -121,7 +121,7 @@ This site was shaped in conversation, one request at a time. If you like a good 
 
 - **[Design decisions](docs/design/DECISIONS.md)**: what was decided and why, from "can I watch this on my Apple TV?" to language flags and folding phones, with a one-screen summary of how it all works today.
 - **[Implementation and testing notes](docs/design/IMPLEMENTATION-NOTES.md)**: how the pieces fit, how notches and hinges were emulated for testing, and what still needs a real device.
-- **[Conversation record](docs/conversations/2026-11-02_to_2026-11-12.md)**: the requests behind each change, in order.
+- **[Conversation record](docs/conversations/2026-11-02_to_2026-12-15.md)**: the requests behind each change, in order.
 - Miss the wood-panel TV? The design before the 2026-11-09 redesign lives on the branch `backup/pre-redesign-2026-11-09`.
 
 ### Host your own copy

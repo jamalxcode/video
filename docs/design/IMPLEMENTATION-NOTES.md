@@ -53,6 +53,11 @@
 - Narrow screens (≤ 1049 px): the channels column fills what the genres column leaves (`container-type: inline-size`, `width: clamp(244px, 100cqw − 155px, 380px)`; 228 px / 145 px under 620 px), so names show in full.
 - Tested with CDP touch swipes (`Input.dispatchTouchEvent` start / moves / end with `hasTouch` + `isMobile`) at 390, 476 and 700 px; in this setup they did scroll (the radio session found synthesized gestures didn't scroll for it and used `page.mouse.wheel(dx, 0)`, which follows the same scroll-chaining rules; either works as a check): before, a swipe on a column moved the row 0 px and a country tap plus a mid-slide refresh left the channels column partly off screen; after, the swipe moves the row and the channels column ends fully on screen. Device matrix, fold transitions and picker counts re-run.
 
+## Search (2026-12-15)
+- `matches()` in `modern.js`: every query word must appear in a folded haystack (name, genre, country name, language names; NFD-normalised, diacritics stripped, lower case) or, with spaces and punctuation removed, in its squashed form. Haystacks are memoised per channel object, keyed by `L.version` (language names can arrive later).
+- Typing (150 ms debounce) and Enter call `scrollColumns(3)` (Genres + Channels on screen); Enter blurs the field. `emptyText()` counts matches with the filters cleared and offers `data-act="search-all"`.
+- Tested at 390 px (touch) and 1440 px: eleven queries (bbc, two-word, reversed words, a language, a country, accents, run-together words, nonsense) give the expected channels with the Channels column fully on screen; French + "bbc" shows the hint and Search all lists 97; clearing restores the filter's list; Enter puts the keyboard away. ESLint `no-undef` clean.
+
 ## Not verified
 - Real devices (iPhone Safari, iPhone Duo, Samsung Fold, Apple TV via AirPlay) after the redesign. Whether Safari on the iPhone Duo reports its hinge as screen segments is unknown.
 - Real streams on the open internet from these builds (the sandbox blocks them).

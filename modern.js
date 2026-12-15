@@ -107,14 +107,29 @@ window.Modern = (() => {
   const genresOf = ch => { const g = groupsOf(ch); return g.length ? g : ['Other']; };
   const inCountry = ch => !country || country.split('|').includes(ccOf(ch));
   const inGenre = ch => !genre || genresOf(ch).some(g => genre.split('|').includes(g));
-  function matches(ch) {
-    if (!query) return true;
-    const hay = [ch.name, ch.group, countryOf(ch) ? countryName(countryOf(ch)) : '', langsOf(ch).map(langName).join(' ')].join(' ').toLowerCase();
-    return query.split(/\s+/).every(w => hay.includes(w));
+  // Search: every word must appear in the channel's name, genre, country or language names. Accents and
+  // letter case don't matter ("tele" finds "Télé"), and spaces / punctuation can be left out ("aljazeera").
+  const fold = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const squash = t => t.replace(/[^\p{L}\p{N}]+/gu, '');
+  const hayMemo = new WeakMap();
+  function haystack(ch) {
+    const m = hayMemo.get(ch);
+    if (m && m.v === L.version) return m;
+    const text = fold([ch.name, ch.group, countryOf(ch) ? countryName(countryOf(ch)) : '', langsOf(ch).map(langName).join(' ')].join(' '));
+    const h = { v: L.version, text, tight: squash(text) };
+    hayMemo.set(ch, h);
+    return h;
+  }
+  const queryWords = () => fold(query).split(/\s+/).filter(Boolean);
+  function matches(ch, words = queryWords()) {
+    if (!words.length) return true;
+    const h = haystack(ch);
+    return words.every(w => h.text.includes(w) || (squash(w) && h.tight.includes(squash(w))));
   }
   // Works out what's listed and hands it to the player, so next / previous follow the picker.
   function compute() {
-    items = sortedSource().filter(ch => inLang(ch) && inCountry(ch) && inGenre(ch) && matches(ch));
+    const words = queryWords();
+    items = sortedSource().filter(ch => inLang(ch) && inCountry(ch) && inGenre(ch) && matches(ch, words));
     S.filtered = items;
   }
 
@@ -193,6 +208,11 @@ window.Modern = (() => {
         : '<p class="m-empty">No playlist yet.</p><div class="m-empty-acts"><button type="button" data-act="seed">Load all channels</button><button type="button" data-add-list>＋ Add your own</button></div>';
     }
     if (view === 'recent' && !S.recent.length) return '<p class="m-empty">Nothing watched yet. Channels you play show up here.</p>';
+    // A search that finds nothing within the chosen language / country / genre, but would elsewhere: say so.
+    if (query && (lang || country || genre)) {
+      const words = queryWords(), n = sortedSource().filter(ch => matches(ch, words)).length;
+      if (n) return `<p class="m-empty">No “${safe(query)}” within your language, country and genre choices, but ${n} channel${n > 1 ? 's' : ''} elsewhere.</p><div class="m-empty-acts"><button type="button" data-act="search-all">Search all ${n}</button></div>`;
+    }
     return '<p class="m-empty">No channels match. Try another collection, language, country or genre.</p>';
   }
   // Countries / genres with only 1–2 channels are merged, A–Z, with the next small ones until the group
@@ -409,9 +429,24 @@ window.Modern = (() => {
   sleepSel.addEventListener('change', e => Sleep.set(+e.target.value));
   $m('mVolume').addEventListener('input', e => { video.volume = +e.target.value / 100; video.muted = +e.target.value === 0; });
   let searchTimer = 0;
+  // Typing a search slides the picker to the Channels column, where the results are (on phones and narrow
+  // panes it's off to the right). Enter, or the keyboard's Search key, puts the keyboard away.
   $m('mSearch').addEventListener('input', e => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { query = e.target.value.toLowerCase().trim(); refresh(); }, 150);
+    searchTimer = setTimeout(() => {
+      query = e.target.value.trim();
+      refresh();
+      if (query) scrollColumns(3);
+    }, 150);
+  });
+  $m('mSearch').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    clearTimeout(searchTimer);
+    query = e.target.value.trim();
+    refresh();
+    if (query) scrollColumns(3);
+    e.target.blur();
   });
   $m('mColumns').addEventListener('scroll', autoTestSoon, { capture: true, passive: true });
   $m('mTest').addEventListener('click', () => {
@@ -435,6 +470,7 @@ window.Modern = (() => {
       return;
     }
     if (d.addList !== undefined) return openAddDialog();
+    if (d.act === 'search-all') { lang = country = genre = ''; refresh(); return scrollColumns(3); }
     if (d.act === 'seed') { S.ui.removedDefault = false; saveUi(); return ensureDefaultPlaylist(true); }
     if (d.list !== undefined) {
       if (d.list === '__recent__') { view = 'recent'; lang = country = genre = ''; refresh(); return scrollColumns(1); }
