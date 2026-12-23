@@ -1,6 +1,6 @@
 # video.sala.company: design decisions
 
-**Updated:** 2026-12-23 (buffering, divider, filter bar, Safari fixes, control bar)
+**Updated:** 2026-12-23 (buffering, divider, filter bar, Safari fixes, control bar, streaming services)
 **Live:** https://video.sala.company (GitHub Pages, deployed from `main`)
 **Pre-redesign rollback:** branch `backup/pre-redesign-2026-11-09` at `6a6b585` (the wood-cabinet TV and cable guide). Don't overwrite it.
 **Related:** [implementation and testing notes](IMPLEMENTATION-NOTES.md) · [conversation record](../conversations/2026-11-02_to_2026-12-23.md) · the radio this design follows: [jamalxcode/radio](https://github.com/jamalxcode/radio) and its `docs/design/DECISIONS-2026-11-09.md`
@@ -117,6 +117,7 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - **No duplicates:** a link iptv-org or Free-TV already has is dropped; a channel they already have (same ID, same name in the same country, or same name and language; "The Bob Ross Channel" = "Bob Ross", "E.R." = "ER") gets the new links as backup sources; the same channel from several services and regions becomes one channel per language (FIFA+ in English is one channel; in German, Spanish… separate).
 - **Best quality first:** where a channel has several links, GitHub's job tests each: links a web page may play (CORS on every redirect) first, then the largest picture the stream offers, then bit rate; dead links last. The player tries them in that order (and, as always, prefers a source that has worked). Links joining an iptv-org/Free-TV channel come after its own sources.
 - First build (no testing possible from the development sandbox): about 3,850 new channels, about 2,500 duplicate links folded, about 2,450 extra links for existing channels; 16,367 channels in all (was 12,498).
+- First tested build (GitHub job, same day): 3,681 links of 1,193 multi-link channels tested in about a minute; the first link changed on 319 of them (Xumo and Pluto TV links often won on CORS or picture size).
 - Caveats: these services are region-locked; from Kuwait many will show "not available" (marked Off air or Blocked after testing). The lists are unofficial (hobby projects that read each service's catalogue).
 
 ## Open items / not verified
