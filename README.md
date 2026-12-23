@@ -30,6 +30,7 @@ Hit the **Channels** button, the one with the red light sweeping back and forth 
 
 **Collections → Languages → Countries → Genres → Channels**
 
+- **Make it your size.** On a computer, drag the line between the TV and the picker left or right (or double-click it to reset); it remembers your choice. Whatever you've chosen (say 🇸🇦 Arabic or 🇰🇼 Kuwait) shows as a chip under the search, with ✕ to clear it.
 - **Languages** each get their own row and the flag of the country the language started in: 🇬🇧 English, 🇸🇦 Arabic, 🇪🇸 Spanish, 🇮🇷 Persian. (Kurdish, Romani, Tibetan, Uyghur and Serbo-Croatian have no single home country, so no flag.)
 - **Countries** are where a channel is registered, not what it speaks. That's why Korean-language MBC America and Persian High Vision TV live under 🇺🇸 United States (both broadcast from Los Angeles). Pick a language first to find them.
 - Tiny countries and genres (1–2 channels) are bundled into groups of six or more, so the lists stay short.
@@ -57,6 +58,7 @@ The picker quietly checks the channels on screen as you scroll. Each check reads
 - **Sends TV to your Apple TV.** On an iPhone, iPad or Mac, tap the AirPlay button in the player. Safari hands the stream to the Apple TV, which fetches it itself, so you can lock your phone and carry on. (No developer account, no app: just AirPlay.)
 - **Works on every screen we could think of**, including the iPhone Duo, folded and unfolded. On a phone in landscape, or a narrow outer screen, the menu becomes a vertical toolbar down the side. On a folding screen the TV gets one half and the channel picker gets the other, with nothing hiding under the hinge. Notches, Dynamic Islands and side-mounted system bars are kept clear on every edge.
 - **Never drops the channel when you fold, rotate or resize.** The layout reshuffles around the video without stopping it, and your place in the picker survives a page reload.
+- **Buffers like a good TV box.** A few seconds of picture load before a channel starts (Settings → Buffer before playing, 6 s by default), so small network hiccups don't freeze it. If a channel stutters, the buffer grows by itself (up to 45 s) by playing a touch slower; a dropped stream is reopened quietly; and when the buffer keeps draining, a backup source takes over before the picture freezes. The connection panel shows how many seconds are in hand.
 - **Has backup plans for its backup plans.** When the same channel appears in two lists, it becomes one channel with backup sources. If one source fails, the next takes over by itself.
 - **Gets past networks that block things.** The channel list is fetched from seven places in a staggered race: iptv-org.github.io, our own Cloudflare Worker, raw.githubusercontent.com, three jsDelivr hosts and githack. The first good answer wins. If they all fail, it keeps retrying and jumps back in the moment your connection returns. Free-TV loads from a copy on this very site, refreshed daily by a GitHub Action.
 - **Learns from watching.** Start times, failures and buffering are remembered, so the sources that work for *you* are tried first next time. Your own ratings always win over automated tests.
@@ -122,7 +124,7 @@ This site was shaped in conversation, one request at a time. If you like a good 
 
 - **[Design decisions](docs/design/DECISIONS.md)**: what was decided and why, from "can I watch this on my Apple TV?" to language flags and folding phones, with a one-screen summary of how it all works today.
 - **[Implementation and testing notes](docs/design/IMPLEMENTATION-NOTES.md)**: how the pieces fit, how notches and hinges were emulated for testing, and what still needs a real device.
-- **[Conversation record](docs/conversations/2026-11-02_to_2026-12-15.md)**: the requests behind each change, in order.
+- **[Conversation record](docs/conversations/2026-11-02_to_2026-12-23.md)**: the requests behind each change, in order.
 - Miss the wood-panel TV? The design before the 2026-11-09 redesign lives on the branch `backup/pre-redesign-2026-11-09`.
 
 ### Host your own copy

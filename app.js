@@ -136,7 +136,7 @@ function preconnect(url) {
 /* =========================================================================
    State
    ========================================================================= */
-const DEFAULT_SETTINGS = { slowStartSec: 6, timeoutSec: 15, autoSkip: false, autoTest: true, concurrency: 6, fx: true };
+const DEFAULT_SETTINGS = { slowStartSec: 6, timeoutSec: 15, autoSkip: false, autoTest: true, concurrency: 6, fx: true, bufferSec: 6 };
 // Loaded automatically for first-time visitors (https://github.com/iptv-org/iptv).
 const IPTV_ORG = 'https://iptv-org.github.io/iptv/';
 // Free-TV (https://github.com/Free-TV/IPTV): a hand-picked list of channels that are free to watch,
@@ -933,7 +933,131 @@ const Sleep = (() => {
   };
 })();
 
+/* =========================================================================
+   Buffering, modelled on radio.sala.company's:
+   - a start-up cushion: the picture starts once a few seconds are buffered (Settings → Buffer before playing);
+   - deeper hls.js / mpegts.js buffers with patient retries; a failed download is retried while the buffer plays;
+   - quiet reconnects: a stream that drops or stalls is reopened (short cushion), up to RECONNECT_MAX times;
+   - a buffer that grows on trouble: each stall or drop raises the goal by BUFFER_STEP s (up to BUFFER_MAX) and the
+     picture plays a few percent slower (sound pitch kept) until the extra seconds are in hand;
+   - early switch: when the buffer keeps shrinking, a backup source takes over before the picture freezes;
+     after repeated dropouts on hls.js, a lower picture quality is used.
+   ========================================================================= */
+const RECONNECT_CUSHION = 2, RECONNECT_MAX = 3, STALL_LIMIT = 8000, LOW_WATER = 2.5, SWITCH_GAP = 60000;
+const BUFFER_MAX = 45, BUFFER_STEP = 5, GROW_RATE = 0.97, GROW_FAST = 0.95, FAST_GAP = 4, GROW_GAP = 10000;
+const LIGHTER_AFTER = 3, DROP_WINDOW = 10 * 60000;
+// Seconds of picture loaded ahead of what's showing.
+function bufferedAhead() {
+  const t = video.currentTime, b = video.buffered;
+  for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.5 && b.end(i) >= t) return Math.max(0, b.end(i) - t);
+  return 0;
+}
+const bufferGoal = () => Math.max(Number(S.settings.bufferSec) || 0, S.bufferGoal || 0);
+// Trouble (a stall, a drop, a shrinking buffer): aim for a bigger buffer, for the rest of the visit.
+function growBuffer() {
+  const base = Number(S.settings.bufferSec) || 0;
+  if (!base) return; // buffering switched off in Settings
+  const now = Date.now();
+  if (now - (S.grewAt || 0) < GROW_GAP) return; // one step per trouble spell, not one per event
+  const goal = Math.min(BUFFER_MAX, Math.max(bufferGoal(), base) + BUFFER_STEP);
+  if (goal <= bufferGoal() && S.bufferGoal) return;
+  S.grewAt = now;
+  S.bufferGoal = goal;
+  if (session) session.fillStuck = false;
+  scheduleRender();
+}
+function setRate(r) {
+  if (video.playbackRate === r) return;
+  video.preservesPitch = true;
+  video.playbackRate = r;
+}
+const growing = () => video.playbackRate < 1;
+// A dropout while watching. Several in a short time: lower picture quality (hls.js) or a backup source.
+function dropped(s) {
+  const now = Date.now();
+  if (now - (s.lastDrop || 0) < 5000) return; // one dropout often fires several events
+  s.lastDrop = now;
+  s.drops = (s.drops || []).filter(t => now - t < DROP_WINDOW);
+  s.drops.push(now);
+  growBuffer();
+  if (s.drops.length < LIGHTER_AFTER || now - (s.lighterAt || 0) < SWITCH_GAP) return;
+  s.lighterAt = now;
+  if (engine === 'hls' && hls?.levels?.length > 1) {
+    const cur = hls.currentLevel >= 0 ? hls.currentLevel : hls.loadLevel;
+    const cap = Math.max(0, Math.min(cur, hls.autoLevelCapping >= 0 ? hls.autoLevelCapping : cur) - 1);
+    if (cap < cur) { hls.autoLevelCapping = cap; toast('Dropping out a lot: lower picture quality for now'); return; }
+  }
+  if (hasBackup()) switchEarly(s, 'Dropped out often');
+}
+// Reopen the stream (same source) after a drop; after RECONNECT_MAX tries, a backup source or no signal.
+function reconnect(s, why) {
+  if (!s || s !== session || s.failed) return;
+  dropped(s);
+  if ((s.retries || 0) >= RECONNECT_MAX) {
+    if (hasBackup()) return switchEarly(s, why);
+    return onPlayFail(why);
+  }
+  s.retries = (s.retries || 0) + 1;
+  s.reconnecting = true;
+  s.idx--;
+  nextSource();
+}
+// Move to the next source before the picture freezes.
+function switchEarly(s, why) {
+  if (!s || s !== session || !hasBackup() || s.switching) return;
+  s.switching = true;
+  s.switchedAt = Date.now();
+  const h = H(s.url);
+  h.stalls++;
+  h.lastNote = `${why}; switched to a backup source`;
+  saveH(h);
+  toast('Weak signal: switching to a backup source');
+  s.reconnecting = true;
+  s.retries = 0;
+  s.trend = [];
+  nextSource();
+  s.switching = false;
+}
+// Start the picture once the cushion is buffered (shorter after a reconnect). Some players stop downloading
+// while paused, so it also goes when the buffer stops growing, or after waiting long enough.
+function cushion(token) {
+  const s = session;
+  if (!s || token !== playToken) return;
+  const full = Math.max(0, Number(S.settings.bufferSec) || 0);
+  const want = s.reconnecting ? Math.min(full, RECONNECT_CUSHION) : full;
+  const go = () => {
+    if (token !== playToken) return;
+    video.play().catch(e => {
+      if (token !== playToken || e.name !== 'NotAllowedError') return;
+      // Some browsers only start sound right after a tap: keep the buffer filling and ask for one.
+      S.note = 'Tap Play to start watching';
+      showOverlay('<b>▶ READY</b><div class="muted">Tap Play to start watching</div>', [['play', 'Play']]);
+      scheduleRender();
+    });
+  };
+  if (!want) return go();
+  let shown = -1, best = 0, grewAt = performance.now();
+  const tick = () => {
+    if (token !== playToken || session !== s) return;
+    const ahead = bufferedAhead(), now = performance.now();
+    if (ahead > 0 && !s.readyAt) s.readyAt = now; // the server answered: the start timeout no longer applies
+    if (ahead > best + 0.2) { best = ahead; grewAt = now; }
+    const stuck = engine === 'native' ? 1500 : 3000;
+    if (ahead >= want || (s.readyAt && (now - grewAt > stuck || now - s.readyAt > (want + 4) * 1000))) return go();
+    const sec = Math.floor(ahead);
+    if (s.readyAt && sec !== shown) {
+      shown = sec;
+      S.note = `Filling the buffer… ${sec} of ${want} s`;
+      showOverlay(`<div class="spinner"></div>Filling the buffer… ${sec} of ${want} s`);
+      scheduleRender();
+    }
+    setTimeout(tick, 200);
+  };
+  tick();
+}
+
 function teardown() {
+  setRate(1);
   if (hls) { hls.destroy(); hls = null; }
   if (mpeg) {
     try { mpeg.pause(); mpeg.unload(); mpeg.detachMediaElement(); mpeg.destroy(); } catch { /* already gone */ }
@@ -1006,11 +1130,13 @@ function nextSource() {
   s.idx++;
   teardown();
   const token = ++playToken;
-  Object.assign(s, { url: s.order[s.idx].url, t0: performance.now(), started: false, failed: false, recorded: false, stalls: 0, token });
-  S.note = s.idx ? `Trying backup source ${s.idx + 1} of ${s.order.length}…` : '';
+  if (!s.reconnecting) s.retries = 0;
+  Object.assign(s, { url: s.order[s.idx].url, t0: performance.now(), started: false, failed: false, recorded: false, stalls: 0, token, readyAt: 0, waitingAt: 0, softRetries: 0, trend: [] });
+  const msg = s.reconnecting ? 'Reconnecting…' : s.idx ? `Trying backup source ${s.idx + 1} of ${s.order.length}…` : 'Tuning…';
+  S.note = msg === 'Tuning…' ? '' : msg;
   renderNow();
   TV.tune(s.ch);
-  showOverlay('<div class="spinner"></div>' + (s.idx ? `Trying backup source ${s.idx + 1} of ${s.order.length}…` : 'Tuning…'));
+  showOverlay('<div class="spinner"></div>' + msg);
   clearTimeout(startTimer);
   startTimer = setTimeout(() => onTimeout(token), S.settings.timeoutSec * 1000);
   const url = effectiveUrl(s.url);
@@ -1041,42 +1167,63 @@ function startEngine(kind, url, token) {
     } else if (window.Hls && Hls.isSupported()) {
       engine = 'hls';
       hls = new Hls({
-        enableWorker: true,
+        enableWorker: true, lowLatencyMode: false,
         startLevel: 0,                // start at the lowest quality for a fast first picture, then adapt up
         capLevelToPlayerSize: true,   // don't fetch 1080p for a small player
         startFragPrefetch: true,
-        liveSyncDurationCount: 4,     // a bit more safety margin behind the live edge = fewer stalls
-        backBufferLength: 30,
-        manifestLoadingTimeOut: 10000, levelLoadingTimeOut: 10000, fragLoadingTimeOut: 20000,
+        liveSyncDurationCount: 5,     // sit 5 segments behind live: room for a buffer
+        maxBufferLength: 60, maxMaxBufferLength: 120, backBufferLength: 30,
+        manifestLoadingTimeOut: 10000, manifestLoadingMaxRetry: 3,
+        levelLoadingTimeOut: 10000, levelLoadingMaxRetry: 6,
+        fragLoadingTimeOut: 20000, fragLoadingMaxRetry: 8, fragLoadingRetryDelay: 500,
+        nudgeMaxRetry: 10,
       });
       let recovered = false;
       hls.on(Hls.Events.ERROR, (_, d) => {
         if (!d.fatal) return;
         if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; hls.recoverMediaError(); return; }
+        // Downloads gave up while the picture still has buffer: try again quietly before reconnecting.
+        const s = session;
+        if (s?.started && s.token === token && d.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          if ((s.softRetries || 0) < RECONNECT_MAX) {
+            s.softRetries = (s.softRetries || 0) + 1;
+            dropped(s);
+            setTimeout(() => { if (hls && token === playToken) hls.startLoad(); }, 1000 * s.softRetries);
+            return;
+          }
+          return reconnect(s, hlsMessage(d));
+        }
         fail(hlsMessage(d));
       });
-      hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      hls.on(Hls.Events.FRAG_BUFFERED, () => { if (session?.token === token) { session.softRetries = 0; session.fragAt = Date.now(); } });
       hls.loadSource(url);
       hls.attachMedia(video);
+      cushion(token);
       return;
     }
     if (!video.canPlayType('application/vnd.apple.mpegurl')) return fail('This browser can’t play HLS streams');
   } else if (kind === 'mpegts' || kind === 'flv') {
     if (window.mpegts && mpegts.isSupported()) {
       engine = 'mpegts';
+      // Keep what's buffered (no jumping to the live edge), stash a little before feeding the player.
       mpeg = mpegts.createPlayer({ type: kind, isLive: true, url },
-        { enableWorker: false, lazyLoad: false, liveBufferLatencyChasing: true });
-      mpeg.on(mpegts.Events.ERROR, (type, detail) => fail(`Stream error (${detail || type})`));
+        { enableWorker: false, lazyLoad: false, liveBufferLatencyChasing: false, enableStashBuffer: true, stashInitialSize: 512 * 1024, autoCleanupSourceBuffer: true });
+      mpeg.on(mpegts.Events.ERROR, (type, detail) => {
+        const s = session;
+        if (s?.started && s.token === token) return reconnect(s, `Stream error (${detail || type})`);
+        fail(`Stream error (${detail || type})`);
+      });
       mpeg.attachMediaElement(video);
       mpeg.load();
-      video.play().catch(() => {});
+      cushion(token);
       return;
     }
   }
   engine = 'native';
   nativeFail = fail;
+  video.preload = 'auto'; // let the browser download ahead while the cushion fills
   video.src = url;
-  video.play().catch(() => {});
+  cushion(token);
 }
 
 function recordFail(s, msg, countPlay) {
@@ -1092,7 +1239,7 @@ function recordFail(s, msg, countPlay) {
 
 function onTimeout(token) {
   const s = session;
-  if (token !== playToken || !s || s.started || s.failed) return;
+  if (token !== playToken || !s || s.started || s.failed || s.readyAt) return; // data is arriving: the cushion is filling
   if (hasBackup()) {
     s.failed = true;
     recordFail(s, `didn’t start within ${S.settings.timeoutSec}s`, true);
@@ -1140,7 +1287,7 @@ function leaveSession() {
   if (!s) return;
   clearTimeout(startTimer);
   const waited = performance.now() - s.t0;
-  if (s.url && !s.started && !s.recorded && waited >= S.settings.slowStartSec * 1000) {
+  if (s.url && !s.started && !s.recorded && !s.readyAt && waited >= S.settings.slowStartSec * 1000) {
     recordFail(s, `didn’t start after ${Math.round(waited / 1000)}s`, true);
   }
   session = null;
@@ -1150,13 +1297,22 @@ video.addEventListener('playing', () => {
   const s = session;
   if (!s || s.token !== playToken) return;
   hideOverlay();
+  s.waitingAt = 0;
   if (s.started) { TV.setState('live'); return; } // recovered from buffering
+  if (s.reconnecting) { // back after a reconnect or a switch to a backup source
+    s.reconnecting = false;
+    s.started = true;
+    s.recorded = true;
+    S.note = '';
+    TV.picture(s.ch);
+    return;
+  }
   TV.picture(s.ch);
   s.started = true;
   s.liveAt = Date.now();
   addRecent(s.ch);
   clearTimeout(startTimer);
-  const ms = performance.now() - s.t0;
+  const ms = (s.readyAt || performance.now()) - s.t0; // time to first data: the cushion isn't the server's fault
   const h = H(s.url);
   const n = h.ok + h.slow;
   h.avgStartMs = Math.round((h.avgStartMs * n + ms) / (n + 1));
@@ -1177,6 +1333,8 @@ video.addEventListener('waiting', () => {
   if (!s?.started || s.token !== playToken || s.failed) return;
   TV.setState('buffering');
   s.stalls++;
+  if (!s.waitingAt) s.waitingAt = Date.now();
+  dropped(s);
   if (s.stalls === 3) {
     const h = H(s.url);
     h.stalls++;
@@ -1195,8 +1353,46 @@ video.addEventListener('waiting', () => {
 video.addEventListener('error', () => {
   if (engine !== 'native' || !nativeFail || !video.error) return;
   const why = ['', 'aborted', 'network error', 'decode error', 'format not supported or blocked'][video.error.code] || 'error';
+  if (session?.started && video.error.code === 2) return reconnect(session, `Browser couldn’t play it (${why})`); // network: reopen
   nativeFail(`Browser couldn’t play it (${why})`);
 });
+
+/* Buffer watch, once a second: how much is buffered (shown on the connection panel), a stall that lasts
+   (reopen the stream), growing toward the goal by playing slightly slower, and switching early when the
+   buffer keeps shrinking. */
+setInterval(() => {
+  const s = session;
+  if (!s || s.token !== playToken || s.failed) return;
+  if (s.started && TV.state === 'buffering' && s.waitingAt && Date.now() - s.waitingAt > STALL_LIMIT) {
+    s.waitingAt = 0;
+    return reconnect(s, 'The picture froze');
+  }
+  if (!s.started || TV.state !== 'live' || video.paused) {
+    if (S.buffered != null) { S.buffered = null; S.filling = 0; scheduleRender(); }
+    return;
+  }
+  const ahead = bufferedAhead();
+  const shown = Math.floor(ahead);
+  if (shown !== S.buffered) { S.buffered = shown; scheduleRender(); }
+  (s.trend ||= []).push(ahead);
+  if (s.trend.length > 12) s.trend.shift();
+  const shrinking = s.trend.length >= 10 && s.trend[0] - ahead > 2; // lost over 2 s of buffer in 10 s
+  if (shrinking) growBuffer();
+  // Grow toward the goal by playing 5 % slower (3 % when close); give up for now if the buffer doesn't
+  // grow for 30 s (some players won't hold more), and try again at the next trouble spell.
+  const goal = bufferGoal();
+  if (!s.fillStuck && goal > 0 && ahead < goal - 0.5) {
+    if (!growing()) { s.fillBest = ahead; s.fillAt = Date.now(); }
+    if (ahead > (s.fillBest || 0) + 0.5) { s.fillBest = ahead; s.fillAt = Date.now(); }
+    if (Date.now() - (s.fillAt || 0) > 30000) { s.fillStuck = true; setRate(1); }
+    else if (!Sleep.fading()) setRate(goal - ahead > FAST_GAP ? GROW_FAST : GROW_RATE);
+  } else if (growing() && (ahead >= goal || s.fillStuck)) setRate(1);
+  const filling = growing() ? goal : 0;
+  if (filling !== S.filling) { S.filling = filling; scheduleRender(); }
+  // Switch only while the source is delivering nothing (hls.js: no segment for 4 s); one that has recovered refills by itself.
+  const starving = engine !== 'hls' || Date.now() - (s.fragAt || 0) > 4000;
+  if (ahead < LOW_WATER && shrinking && starving && hasBackup() && Date.now() - (s.switchedAt || 0) > SWITCH_GAP) switchEarly(s, 'Couldn’t keep the buffer filled');
+}, 1000);
 window.addEventListener('pagehide', leaveSession);
 
 function step(dir, skipBad = false) {
@@ -1593,6 +1789,7 @@ function openSettings() {
   $('#sSlow').value = s.slowStartSec;
   $('#sTimeout').value = s.timeoutSec;
   $('#sAutoSkip').checked = s.autoSkip;
+  $('#sBuffer').value = String(s.bufferSec ?? DEFAULT_SETTINGS.bufferSec);
   $('#sAutoTest').checked = s.autoTest;
   $('#sConc').value = s.concurrency;
   $('#sFx').checked = s.fx;
@@ -1649,6 +1846,7 @@ function wire() {
       slowStartSec: clamp($('#sSlow').value, 1, 60, d.slowStartSec),
       timeoutSec: clamp($('#sTimeout').value, 3, 120, d.timeoutSec),
       autoSkip: $('#sAutoSkip').checked,
+      bufferSec: clamp($('#sBuffer').value, 0, 30, d.bufferSec),
       autoTest: $('#sAutoTest').checked,
       concurrency: clamp($('#sConc').value, 1, 16, d.concurrency),
       fx: $('#sFx').checked,
@@ -1679,6 +1877,7 @@ function wire() {
     else if (a === 'broken') { setRating('broken'); step(1, true); }
     else if (a === 'rate-buffers') { setRating('buffers'); hideOverlay(); }
     else if (a === 'resume' && S.current) playChannel(S.current); // back to the live picture
+    else if (a === 'play') { hideOverlay(); video.play().catch(() => {}); }
   });
 
   // Keyboard / TV remote:

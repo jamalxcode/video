@@ -455,3 +455,29 @@ body.modern-ui #modernApp{min-height:0}
 @media(max-width:620px){
   #modernApp .m-column-stations{width:clamp(228px,calc(100cqw - 145px),380px)}
 }
+
+/* Chosen filters, always visible under the search (a choice in an off-screen column still narrows the list) */
+#modernApp .m-filters{display:flex;flex-wrap:wrap;gap:6px;padding:0 13px 8px}
+#modernApp .m-filters[hidden]{display:none}
+#modernApp .m-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:32px;padding:5px 10px!important;border-radius:999px!important;background:#355574!important;border:1px solid #8fb3cf!important;color:#fff!important;font-size:12px!important;font-weight:650}
+#modernApp .m-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+#modernApp .m-chip-all{background:transparent!important;color:#a6dfff!important;border-color:#5c7892!important}
+@media (pointer:coarse){#modernApp .m-chip{min-height:40px}}
+@media(max-width:1049px){#modernApp .m-filters{padding:0 10px 6px}}
+
+/* Draggable divider between the TV and the picker (wide screens): --pickcol holds the width you chose */
+@media(min-width:1050px){
+  #modernApp.m-browser-open:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-shell{grid-template-columns:184px minmax(360px,1fr) var(--pickcol,minmax(355px,560px))}
+  #modernApp .m-browser{position:relative}
+  #modernApp .m-resizer{position:absolute;left:-6px;top:0;bottom:0;width:12px;z-index:6;cursor:col-resize;touch-action:none}
+  #modernApp .m-resizer::after{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+  #modernApp .m-resizer:hover::after,#modernApp .m-resizer:focus-visible::after,#modernApp.m-resizing .m-resizer::after{background:#8dd0f3}
+  #modernApp .m-resizer:focus-visible{outline:none}
+  #modernApp.m-resizing,#modernApp.m-resizing *{cursor:col-resize!important;user-select:none!important}
+  #modernApp.m-resizing video{pointer-events:none}
+}
+@media(min-width:1050px) and (max-width:1330px){
+  #modernApp.m-browser-open:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-shell{grid-template-columns:67px minmax(360px,1fr) var(--pickcol,minmax(305px,480px))}
+}
+@media(max-width:1049px){#modernApp .m-resizer{display:none}}
+#modernApp.m-rail .m-resizer,#modernApp.m-dual-h .m-resizer,#modernApp.m-dual-v .m-resizer,#modernApp:not(.m-browser-open) .m-resizer{display:none}

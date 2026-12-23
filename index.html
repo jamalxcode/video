@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="modern.css?v=5">
+<link rel="stylesheet" href="modern.css?v=7">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://iptv-org.github.io" crossorigin>
 </head>
@@ -115,11 +115,13 @@
     </section>
 
     <aside class="m-browser" id="mBrowser" aria-label="Channel picker">
+      <div class="m-resizer" id="mResizer" role="separator" aria-orientation="vertical" aria-label="Resize the channel picker: drag, or use the arrow keys; double-click to reset" title="Drag to resize · double-click to reset" tabindex="0"></div>
       <header class="m-browser-head">
         <div><h2>Channel picker</h2><p>Every channel in your playlists</p></div>
         <button type="button" id="mBrowserClose" class="m-back-radio" aria-label="Back to the TV screen" title="Back to TV">← <span>Back to TV</span></button>
       </header>
       <div class="m-browser-search"><input type="search" id="mSearch" placeholder="Search channels, languages, countries…" aria-label="Search channels" autocomplete="off"></div>
+      <div class="m-filters" id="mFilters" aria-label="Chosen filters" hidden></div>
       <div class="m-columns" id="mColumns" aria-label="Channel browser: collections, languages, countries, genres, channels"></div>
       <footer class="m-browser-footer"><span class="m-silver-key">✓ Verified working</span><span class="m-failed-key">× Unavailable</span><span id="mTestProgress" class="m-progress"></span><button type="button" id="mTest">Test channels</button></footer>
     </aside>
@@ -157,6 +159,16 @@
   <form method="dialog" id="setForm">
     <h3>Settings</h3>
     <label class="check"><input id="sAutoSkip" type="checkbox"> Skip to the next working channel when a stream fails or times out</label>
+    <label for="sBuffer">Buffer before playing</label>
+    <select id="sBuffer">
+      <option value="0">Off: start as soon as possible</option>
+      <option value="3">3 seconds</option>
+      <option value="6">6 seconds (recommended)</option>
+      <option value="10">10 seconds</option>
+      <option value="20">20 seconds</option>
+      <option value="30">30 seconds: steadiest, slowest to start</option>
+    </select>
+    <p class="muted small">A few seconds of picture are loaded before a channel starts, so short network hiccups don't freeze it. If a channel still stutters, the buffer grows by itself (up to 45 s) by playing a touch slower until it has caught up.</p>
     <label class="check"><input id="sFx" type="checkbox"> Retro screen effects (scanlines and static between channels)</label>
     <details class="adv">
       <summary>Advanced</summary>
@@ -192,8 +204,8 @@
 </dialog>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-<script src="app.js?v=36"></script>
-<script src="modern.js?v=13"></script>
+<script src="app.js?v=37"></script>
+<script src="modern.js?v=15"></script>
 <!-- Offline shell: the app's files are kept in the browser (sw.js), so it opens instantly and without network -->
 <script>
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -190,6 +190,18 @@ window.Modern = (() => {
     const holder = $m('mColumns');
     const x = holder.scrollLeft, ys = [...holder.children].map(c => c.scrollTop);
     holder.innerHTML = lists + lCol + ccCol + gCol + chCol;
+    // What's chosen, always in sight: a language picked in a column that's scrolled off screen still narrows
+    // everything, so it shows here with a ✕ to clear it.
+    const names = (key, label, flag = () => '') => key.split('|').map(k => flag(k) + label(k));
+    const chips = [];
+    if (lang) chips.push(['lang', names(lang, lLabel, l => (l === '__none__' ? '' : langFlag(l))).join(', ')]);
+    if (country) chips.push(['country', names(country, ccLabel, cc => (cc === '__other__' ? '' : countryFlag(cc) + ' ')).join(', ')]);
+    if (genre) chips.push(['genre', genre.split('|').join(', ')]);
+    const bar = $m('mFilters');
+    const html = chips.length ? chips.map(([k, t]) => `<button type="button" class="m-chip" data-clear="${k}" title="Show all ${k === 'lang' ? 'languages' : k === 'country' ? 'countries' : 'genres'}" aria-label="Clear ${safe(t)}"><span>${safe(t)}</span> ✕</button>`).join('') +
+      (chips.length > 1 ? '<button type="button" class="m-chip m-chip-all" data-clear="all">Clear all</button>' : '') : '';
+    if (bar.innerHTML !== html) bar.innerHTML = html;
+    bar.hidden = !chips.length;
     // A redraw in the middle of the slide to the next column (channels arriving, checks finishing)
     // would otherwise stop it part way, leaving the channels off screen on phones and folds.
     const goal = holder._goal;
@@ -351,7 +363,9 @@ window.Modern = (() => {
     const s = session;
     if (!s) return '';
     const kind = nativeHls ? 'HLS' : { hls: 'HLS', mpegts: 'TS', native: 'Direct' }[engine] || '';
-    return [s.order.length > 1 ? `Source ${s.idx + 1} of ${s.order.length}` : '', kind, video.videoHeight ? video.videoHeight + 'p' : ''].filter(Boolean).join(' · ') || 'Picture confirmed';
+    // "12 s buffered", or while it grows toward a bigger goal "12 of 20 s buffered"
+    const buf = S.buffered == null ? '' : S.filling ? `${S.buffered} of ${S.filling} s buffered` : `${S.buffered} s buffered`;
+    return [s.order.length > 1 ? `Source ${s.idx + 1} of ${s.order.length}` : '', kind, video.videoHeight ? video.videoHeight + 'p' : '', buf].filter(Boolean).join(' · ') || 'Picture confirmed';
   }
   // One sleep control: the chosen duration shows the live countdown; Sleep Off cancels.
   const sleepSel = $m('mSleep');
@@ -471,6 +485,13 @@ window.Modern = (() => {
     }
     if (d.addList !== undefined) return openAddDialog();
     if (d.act === 'search-all') { lang = country = genre = ''; refresh(); return scrollColumns(3); }
+    if (d.clear) {
+      if (d.clear === 'lang' || d.clear === 'all') { lang = ''; country = ''; genre = ''; }
+      if (d.clear === 'country') { country = ''; genre = ''; }
+      if (d.clear === 'genre') genre = '';
+      refresh();
+      return scrollColumns(d.clear === 'genre' ? 3 : d.clear === 'country' ? 2 : 1);
+    }
     if (d.act === 'seed') { S.ui.removedDefault = false; saveUi(); return ensureDefaultPlaylist(true); }
     if (d.list !== undefined) {
       if (d.list === '__recent__') { view = 'recent'; lang = country = genre = ''; refresh(); return scrollColumns(1); }
@@ -549,6 +570,49 @@ window.Modern = (() => {
     syncInert();
     if (browserOpen) fitMergedNames();
   }
+  // The divider between the TV and the picker on wide screens: drag it (or use ← → when it has focus) to make the
+  // picker narrower or wider; double-click puts it back. The width is remembered in this browser.
+  const PICK_KEY = 'video-picker-width', resizer = $m('mResizer');
+  function pickerBounds() {
+    const shell = root.querySelector('.m-shell').getBoundingClientRect(), nav = $m('mNav').getBoundingClientRect();
+    return { min: 300, max: Math.max(300, shell.width - nav.width - 360) }; // the TV keeps at least 360 px
+  }
+  function setPickerWidth(w, save = true) {
+    if (w == null) { root.style.removeProperty('--pickcol'); try { localStorage.removeItem(PICK_KEY); } catch { /* storage blocked */ } fitMergedNames(); return; }
+    const { min, max } = pickerBounds();
+    const px = Math.round(Math.min(max, Math.max(min, w)));
+    root.style.setProperty('--pickcol', px + 'px');
+    resizer.setAttribute('aria-valuenow', String(px));
+    if (save) { try { localStorage.setItem(PICK_KEY, String(px)); } catch { /* storage blocked */ } }
+    fitMergedNames();
+  }
+  try { const w = +localStorage.getItem(PICK_KEY); if (w) setPickerWidth(w, false); } catch { /* storage blocked */ }
+  resizer.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    resizer.setPointerCapture(e.pointerId);
+    root.classList.add('m-resizing');
+    const right = root.querySelector('.m-shell').getBoundingClientRect().right;
+    const move = ev => setPickerWidth(right - ev.clientX, false);
+    const up = ev => {
+      resizer.removeEventListener('pointermove', move);
+      resizer.removeEventListener('pointerup', up);
+      resizer.removeEventListener('pointercancel', up);
+      root.classList.remove('m-resizing');
+      setPickerWidth(right - ev.clientX);
+    };
+    resizer.addEventListener('pointermove', move);
+    resizer.addEventListener('pointerup', up);
+    resizer.addEventListener('pointercancel', up);
+  });
+  resizer.addEventListener('dblclick', () => setPickerWidth(null));
+  resizer.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation(); // ← → change channel elsewhere
+    const cur = $m('mBrowser').getBoundingClientRect().width, { min, max } = pickerBounds();
+    setPickerWidth(e.key === 'Home' ? max : e.key === 'End' ? min : cur + (e.key === 'ArrowLeft' ? 32 : -32));
+  });
+  addEventListener('resize', () => { try { const w = +localStorage.getItem(PICK_KEY); if (w) setPickerWidth(w, false); } catch { /* storage blocked */ } });
   addEventListener('resize', layout);
   addEventListener('orientationchange', layout);
   window.viewport?.addEventListener?.('segmentschange', layout);

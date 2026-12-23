@@ -58,6 +58,18 @@
 - Typing (150 ms debounce) and Enter call `scrollColumns(3)` (Genres + Channels on screen); Enter blurs the field. `emptyText()` counts matches with the filters cleared and offers `data-act="search-all"`.
 - Tested at 390 px (touch) and 1440 px: eleven queries (bbc, two-word, reversed words, a language, a country, accents, run-together words, nonsense) give the expected channels with the Channels column fully on screen; French + "bbc" shows the hint and Search all lists 97; clearing restores the filter's list; Enter puts the keyboard away. ESLint `no-undef` clean.
 
+## Buffering (2026-12-23)
+- Constants in `app.js` next to `cushion()`: `RECONNECT_CUSHION` 2 s, `RECONNECT_MAX` 3, `STALL_LIMIT` 8 s, `LOW_WATER` 2.5 s, `SWITCH_GAP` 60 s, `BUFFER_MAX` 45, `BUFFER_STEP` 5, `GROW_RATE` 0.97, `GROW_FAST` 0.95 (more than 4 s below the goal), `GROW_GAP` 10 s, `LIGHTER_AFTER` 3 dropouts in `DROP_WINDOW` 10 min.
+- Flow: `nextSource()` → `startEngine()` (hls.js / mpegts.js / native; none of them auto-plays any more) → `cushion(token)` polls `bufferedAhead()` every 200 ms and calls `video.play()`; a blocked autoplay shows "▶ READY · Tap Play". `playing` with `s.reconnecting` resumes without counting a new start. `waiting` → `dropped()`; the 1 s watch reconnects after `STALL_LIMIT`, grows / slows / restores the rate, and switches early.
+- hls.js config: `liveSyncDurationCount 5`, `maxBufferLength 60`, `maxMaxBufferLength 120`, `backBufferLength 30`, retries `manifest 3 / level 6 / frag 8` with `fragLoadingRetryDelay 500`, `nudgeMaxRetry 10`; `FRAG_BUFFERED` sets `s.fragAt` and resets `s.softRetries`. mpegts.js: `liveBufferLatencyChasing: false`, `enableStashBuffer`, `stashInitialSize 512 KB`.
+- Tested (Playwright, Chromium 153) against a local live HLS stream (ffmpeg `-re`, H.264 + AAC, 2 s segments, served with CORS by a test server with `/ctl?mode=faila|fail|slow&secs=N` and an `/a/` + `/b/` main / backup path), hls.js and mpegts.js served from `npm pack` (identical SRI hashes) because jsDelivr is blocked in the sandbox:
+  - start: picture in ~0.2 s with ~10 s buffered (start time recorded 206 ms);
+  - 6 s outage with a backup: the buffer drained to 1.7 s while the main source delivered nothing, the backup took over with a 0.2 s gap and 10 s buffered; goal 11 s, filled at 0.97×, back to 1× at the goal;
+  - 20 s outage with no backup: buffer covered ~10 s, one freeze, recovered by itself (no No signal);
+  - slow segments (3.5 s per 2 s segment) for 25 s: freezes (unavoidable without a lighter variant), recovered to 14 s buffered;
+  - browser's own player (MP4): cushion 6 and off both fine; the setting saves.
+- Divider: `#mResizer` (pointer capture, `--pickcol`, `pickerBounds()` min 300 / TV ≥ 360, keys stop propagation so ← → don't change channel). Filter bar `#mFilters` drawn in `draw()`, `data-clear` handled in the root click handler. Tested at 1512 px (drag both ways, limits, remembered, keys, double-click reset; chips and clears) and hidden at 390 px; device check (phone, landscape rail, fold hinge, desktop) has no sideways scroll; ESLint `no-undef` clean.
+
 ## Not verified
 - Real devices (iPhone Safari, iPhone Duo, Samsung Fold, Apple TV via AirPlay) after the redesign. Whether Safari on the iPhone Duo reports its hinge as screen segments is unknown.
 - Real streams on the open internet from these builds (the sandbox blocks them).

@@ -1,9 +1,9 @@
 # video.sala.company: design decisions
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-23 (buffering, divider, filter bar)
 **Live:** https://video.sala.company (GitHub Pages, deployed from `main`)
 **Pre-redesign rollback:** branch `backup/pre-redesign-2026-11-09` at `6a6b585` (the wood-cabinet TV and cable guide). Don't overwrite it.
-**Related:** [implementation and testing notes](IMPLEMENTATION-NOTES.md) · [conversation record](../conversations/2026-11-02_to_2026-12-15.md) · the radio this design follows: [jamalxcode/radio](https://github.com/jamalxcode/radio) and its `docs/design/DECISIONS-2026-11-09.md`
+**Related:** [implementation and testing notes](IMPLEMENTATION-NOTES.md) · [conversation record](../conversations/2026-11-02_to_2026-12-23.md) · the radio this design follows: [jamalxcode/radio](https://github.com/jamalxcode/radio) and its `docs/design/DECISIONS-2026-11-09.md`
 
 This file records what the owner decided and why, newest decisions folded in. The code on `main` is the source of truth for what shipped; update this file with each new decision.
 
@@ -86,8 +86,27 @@ The owner set ten requirements: iPhone Duo folded and unfolded plus phones, tabl
 - The owner, on a Mac in Safari: picking a channel closed the picker and the TV jumped to full width, so trying the next channel meant reopening the picker each time.
 - **Decision:** where the picker sits beside the TV (wide screens and folds), picking a channel plays it and the picker stays open, so you can keep surfing at the current TV size. The TV only gets large when you close the picker (**← Back to TV** or the Channels button), or with the player's own full-screen button. On phones and in the side rail, where the picker covers the TV, it still closes after a pick.
 
+## 13. Buffering like the radio's (2026-12-23)
+The owner asked for "video buffering similar to what was done at radio.sala.company but including the video stream" (radio's §3c, §3e and §3g).
+- **A head start:** a channel starts once a few seconds of picture are buffered. Settings → **Buffer before playing**: Off / 3 / **6 (default)** / 10 / 20 / 30 s. Video defaults to 6 s rather than radio's 10 s because of channel surfing; on HLS channels the cushion usually fills in well under a second (the segments already exist), so channel changes stay quick. While it fills, the screen says "Filling the buffer… n of m s"; while watching, the connection panel says how many seconds are buffered.
+- **Deeper buffers, patient retries:** hls.js sits 5 segments behind live with up to 60 s ahead and retries slow or failed downloads (up to 8 times per segment) while the buffer plays; mpegts.js keeps its buffer instead of jumping to the live edge.
+- **Quiet reconnects:** a stream that drops or freezes for 8 s is reopened (picture back after a short 2 s cushion), up to 3 times, then a backup source or No signal.
+- **A buffer that grows:** each stall or dropout raises the goal by 5 s (up to 45 s) for the rest of the visit, filled by playing 5 % slower (3 % when close, sound pitch kept) until the extra seconds are in hand. Trade-off: on troubled channels the picture drifts further behind live, and on live HLS the growth is gradual (a few seconds a minute) because hls.js can only buffer up to the live edge.
+- **Switch early:** when the buffer keeps shrinking and the source has delivered nothing for 4 s, a backup source takes over before the picture freezes (tested: 0.2 s gap, with 10 s buffered at once). A source that has recovered is left alone.
+- **Lighter picture after repeated dropouts:** three dropouts in 10 minutes on an hls.js channel lower the picture quality for now; otherwise a backup source.
+- Not taken from the radio: its own downloader for MP3/AAC (video players already buffer themselves), the relay, the playback log and anonymous stats.
+
+## 14. A movable divider between the TV and the picker (2026-12-23)
+- The owner asked for the line between the TV and the channel picker to be resizable, moving left and right.
+- **Decision:** on wide screens the picker's left edge is a handle: drag it, or focus it and use ← / → (Home / End for widest / narrowest); double-click resets. The picker is 300 px at least and the TV keeps at least 360 px. The width is remembered in this browser. Phones, the side rail and folds (where the hinge decides) have no handle.
+
+## 15. Chosen filters always in sight (2026-12-23)
+- The owner saw only Arab and Middle Eastern countries in the picker: Arabic was chosen in the Languages column, which was scrolled off screen. Nothing was wrong, but nothing showed it either.
+- **Decision:** a bar under the search shows each chosen language, country and genre (with flags) as a chip with ✕, plus **Clear all** when there are several.
+
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).
 - Video's picker swipe fix (§10) hasn't been confirmed on the Fold yet (radio's has).
+- Buffering (§13) was tested against a local live stream with injected outages and slow segments, not yet on real channels on the owner's devices; Safari's own HLS player (used for AirPlay) manages its own buffer, so the cushion and growth there are best effort.
 - Language flag choices the owner may want changed: Urdu → 🇵🇰, Latin → 🇮🇹, Cantonese → 🇨🇳 (§7).
 - Possible later: i.mjh.nz FAST lists (Pluto, Samsung TV Plus) if they can be verified to work in a browser.
