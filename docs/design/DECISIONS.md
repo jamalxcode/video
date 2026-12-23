@@ -1,6 +1,6 @@
 # video.sala.company: design decisions
 
-**Updated:** 2026-12-15
+**Updated:** 2026-12-23
 **Live:** https://video.sala.company (GitHub Pages, deployed from `main`)
 **Pre-redesign rollback:** branch `backup/pre-redesign-2026-11-09` at `6a6b585` (the wood-cabinet TV and cable guide). Don't overwrite it.
 **Related:** [implementation and testing notes](IMPLEMENTATION-NOTES.md) · [conversation record](../conversations/2026-11-02_to_2026-12-15.md) · the radio this design follows: [jamalxcode/radio](https://github.com/jamalxcode/radio) and its `docs/design/DECISIONS-2026-11-09.md`
@@ -10,7 +10,7 @@ This file records what the owner decided and why, newest decisions folded in. Th
 ## The site today, at a glance
 - **Channels:** iptv-org + Free-TV combined by default (about 12,400 channels, duplicates merged into backup sources); your own playlists by URL, file or pasted text. Free-TV loads from this site's copy (§2, §3).
 - **Screen:** radio.sala.company's navy design with the retro TV picture kept (§4). Now playing: picture, channel, Play/Pause, real connection status with Retry, sleep selector, ◀ CH / CH ▶, details (sources, rating, Test, Copy link). 18 presets (no favorites, §5), Recently watched.
-- **Picker:** Collections → Languages → Countries → Genres → Channels, all A–Z (§6, §7). Languages each on their own row with the flag of the country they started in; small countries and genres merged into groups of 6+. Countries are where a channel is registered, not its language. Silver ✓ for channels a test or play showed working. Picking a channel plays it and returns to the TV; sideways swipes move through the columns on phones and folds (§10).
+- **Picker:** Collections → Languages → Countries → Genres → Channels, all A–Z (§6, §7). Languages each on their own row with the flag of the country they started in; small countries and genres merged into groups of 6+. Countries are where a channel is registered, not its language. Silver ✓ for channels a test or play showed working. Picking a channel plays it; on computers and folds the picker stays open for channel surfing, on phones it closes and returns to the TV; sideways swipes move through the columns on phones and folds (§10).
 - **Apple TV:** AirPlay from Safari, the Apple TV fetching the stream itself (§1).
 - **Devices:** safe areas on all four sides, a side rail on landscape phones and narrow outer displays, one pane per screen on folding screens with nothing under the hinge, playback never interrupted by folding or rotating, dialogs above the keyboard, 44 px touch targets, installable (§9).
 - **Data:** everything stays in the browser (IndexedDB); backup export / import and share links for presets and playlists.
@@ -37,7 +37,7 @@ This file records what the owner decided and why, newest decisions folded in. Th
 The owner asked for the radio's new layout and station picker, **keeping the video screen**.
 - **Kept from the TV:** the picture itself: test card when idle, static between channels, the green on-screen channel number, the cable-guide style messages (No signal, Still loading…) with their buttons, scanlines (switchable in Settings).
 - **Taken from the radio:** navy brushed-metal panels; a menu (sidebar on wide screens, ☰ drawer on phones); a **Channels** button (TV icon) with the red Knight Rider scanner light; a Finder-style picker; a connection panel that reports the real player state; one sleep selector with a live countdown and **Sleep Off**; 18 presets (long-press 650 ms or Shift+Enter saves, one highlighted slot); Recently watched.
-- **Picking a channel plays it and closes the picker** (returns to the TV), as on the radio. A large **← Back to TV** button closes it without picking.
+- **Picking a channel plays it and closes the picker** (returns to the TV), as on the radio. A large **← Back to TV** button closes it without picking. *Changed 2026-12-23 (§12): on computers and folds the picker now stays open.*
 - **Video-specific choices:** ◀ CH / CH ▶ buttons stay (channel changing matters more on a TV than on the radio); a *Channel details, sources and rating* section keeps source choice, ratings, Test and Copy link; volume slider hidden on touch screens (§9).
 - **Removed with the redesign:** the wood cabinet and dial, the amber VCR info panel (source, type and resolution moved to the connection line), the old guide's sort / "working only" filters. Search matches names, languages, countries and genres.
 - The old design is kept on `backup/pre-redesign-2026-11-09`.
@@ -81,6 +81,10 @@ The owner set ten requirements: iPhone Duo folded and unfolded plus phones, tabl
 ## 11. Search that you can see working (2026-12-15)
 - The owner asked whether the picker's search box works. It found the right channels, but: the results land in the Channels column, which on phones (and in the desktop picker pane) is off to the right, so typing seemed to do nothing; a search only looked inside the chosen language / country / genre with no hint when that hid every match; accents and spacing had to match exactly; Enter did nothing.
 - **Decisions:** typing (or Enter) slides the picker to Genres + Channels so the results are on screen; Enter / the keyboard's Search key also puts the keyboard away. Accents and letter case are ignored ("tele" finds "Télé") and spaces / punctuation can be left out ("aljazeera" finds "Al Jazeera"). Search still narrows what's chosen, but when that hides every match the Channels column says how many channels match elsewhere, with a **Search all** button that clears the language, country and genre.
+
+## 12. Channel surfing on computers (2026-12-23)
+- The owner, on a Mac in Safari: picking a channel closed the picker and the TV jumped to full width, so trying the next channel meant reopening the picker each time.
+- **Decision:** where the picker sits beside the TV (wide screens and folds), picking a channel plays it and the picker stays open, so you can keep surfing at the current TV size. The TV only gets large when you close the picker (**← Back to TV** or the Channels button), or with the player's own full-screen button. On phones and in the side rail, where the picker covers the TV, it still closes after a pick.
 
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).

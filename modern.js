@@ -483,7 +483,9 @@ window.Modern = (() => {
     if (d.genre !== undefined) { genre = d.genre; refresh(); return scrollColumns(4); }
     if (d.ch !== undefined) {
       const ch = items[+d.ch];
-      if (ch) { chosenPreset = -1; playChannel(ch); if (!dual) openBrowser(false); }
+      // Where the picker sits beside the TV (computers, folds) it stays open, so you can keep channel surfing;
+      // where it covers the TV (phones, the side rail) it closes so you see what you picked.
+      if (ch) { chosenPreset = -1; playChannel(ch); if (overlayMode()) openBrowser(false); }
       return;
     }
     if (d.recent !== undefined) { const r = S.recent[+d.recent]; if (r) { chosenPreset = -1; playChannel(channelFor(r)); } return; }

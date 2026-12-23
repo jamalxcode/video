@@ -35,6 +35,7 @@ Hit the **Channels** button, the one with the red light sweeping back and forth 
 - Tiny countries and genres (1–2 channels) are bundled into groups of six or more, so the lists stay short.
 - Everything is A–Z, numbers sorted like a human would (2 before 10).
 - Search matches names, languages, countries and genres, and slides straight to the results. Accents and spaces don't need to be exact ("tele" finds Télé, "aljazeera" finds Al Jazeera). If your chosen language or country hides every match, it tells you and offers **Search all**.
+- On a computer the picker stays open beside the TV while you pick, so you can channel surf; close it (Back to TV) when you want the big picture. On a phone it closes after each pick so you can see the TV.
 - On a phone, swipe sideways from anywhere on the columns. After you choose a country, the Channels column stretches to fill the screen so names show in full.
 
 Every channel wears a little badge on its name line:
