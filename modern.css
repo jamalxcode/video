@@ -573,3 +573,29 @@ body.modern-ui #modernApp{min-height:0}
 #modernApp.m-rail .m-preset-label{display:none}
 #modernApp.m-rail .m-presets-strip{margin-top:6px}
 #modernApp.m-rail .m-player>.m-screen{grid-row:1 / span 8}
+
+/* Slimmer title row (2026-12-23, owner): small logo and Play, name and details on one line where they fit */
+#modernApp .m-now{padding:0 0 7px;gap:10px}
+#modernApp .m-now-logo{width:34px;height:34px;border-radius:9px;font-size:16px}
+#modernApp .m-now-labels{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:0}
+#modernApp .m-now h1{font-size:clamp(17px,1.35vw,21px);margin-bottom:0}
+#modernApp .m-now p{font-size:12px}
+#modernApp .m-now-song{flex-basis:100%;margin-top:1px;font-size:12px!important}
+#modernApp .m-play{width:38px;height:38px;font-size:17px!important;box-shadow:0 0 0 3px #2d4b62}
+/* 27 presets: 3 rows of 9; short screens 2 rows of 14 logos; phones 7 per row (each button at least 44 px wide), logos only */
+@media(max-height:800px) and (min-width:621px){
+  #modernApp .m-presets{grid-template-columns:repeat(14,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  #modernApp .m-presets{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  #modernApp .m-preset{min-height:44px;padding:11px 1px 2px!important}
+  #modernApp .m-preset-label{display:none}
+  #modernApp .m-preset img{width:26px;height:18px}
+}
+#modernApp.m-rail .m-presets{grid-template-columns:repeat(9,minmax(0,1fr))}
+@media(max-height:800px) and (min-width:621px) and (pointer:fine){
+  #modernApp .m-preset{min-height:32px;padding:10px 1px 1px!important}
+  #modernApp .m-preset img{width:24px;height:16px}
+  #modernApp .m-recent{grid-template-rows:minmax(32px,auto)}
+  #modernApp .m-recent button{padding:3px 6px!important}
+}

@@ -133,6 +133,12 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
   - **Less height everywhere:** header, title, paddings and gaps reduced; connection status and controls on one row; "Recently watched" on one row.
   - **The picture fills what's left:** it's sized so the whole screen fits with no scrolling (at 1512×860, 1920×1000, 1280×720 and 1100×700, with the picker open or closed and the menu shown or hidden); it never goes below 200 px tall (then the rest scrolls). The TV frame hugs the picture. Phones scroll as before.
 
+## 20. Slimmer title row, 27 presets (2026-12-23)
+- The owner (screenshot): "make the top part over the screen less vertically, and add one more line of preset channels making it 3 lines".
+- **Decision:** the title row above the picture is 45 px instead of 58: a small logo (34 px) and Play button (38 px), the channel's name and its country/genre/language on one line where they fit.
+- **27 presets** in 3 rows of 9 (was 18 in 2 rows). Saved presets are kept; the 9 new slots start empty (the store pads saved lists, no migration). Short screens (≤ 800 px tall): 2 rows of 14 logos, names on hover; phones: 7 per row so each button stays at least 44 px wide (4 rows); landscape phones: 3 rows of 9.
+- Still no scrolling on 1512×860 and 1920×1000; 1280×720 and 1100×700 scroll 4–12 px only with the picker open.
+
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).
 - Video's picker swipe fix (§10) hasn't been confirmed on the Fold yet (radio's has).

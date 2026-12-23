@@ -1571,8 +1571,8 @@ const Share = (() => {
   return { sharePresets, shareList, receive };
 })();
 
-// Presets: 18 saved channels on the main screen (saved copies, so they work from any playlist).
-const PRESET_SLOTS = 18;
+// Presets: 27 saved channels (3 rows of 9) on the main screen; saved lists of 18 get 9 empty slots added (saved copies, so they work from any playlist).
+const PRESET_SLOTS = 27;
 const Presets = (() => {
   let list = Array(PRESET_SLOTS).fill(null);
   const norm = p => Array.from({ length: PRESET_SLOTS }, (_, i) => (p?.[i]?.key && p[i].sources ? p[i] : null));

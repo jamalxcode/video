@@ -19,7 +19,7 @@ Around it is a modern navy, brushed-metal control panel, borrowed from our siste
 - The default list now combines **iptv-org**, **Free-TV** and **free streaming services**: Samsung TV Plus, Plex, Pluto TV, Xumo Play, The Roku Channel, Nexonic IPTV and a free Australia/UK/Malta list, about **16,400 channels**. Each channel shows up once: copies from different services and regions are folded into one, with the best-quality working link tried first and the rest kept as backups. Many of the streaming services only play in their home country.
 
 ### Now playing
-- **Everything on one screen:** the channel's name on top, the picture, your 18 presets right under it, then the controls and recently watched; the picture sizes itself so nothing needs scrolling on a computer. **☰** slides the side menu away for more room.
+- **Everything on one screen:** the channel's name on top, the picture, your 27 presets right under it, then the controls and recently watched; the picture sizes itself so nothing needs scrolling on a computer. **☰** slides the side menu away for more room.
 - **One control bar along the bottom of the picture** (the same in every browser): play/pause and ● LIVE on the left; mute, volume, picture-in-picture, AirPlay and full screen on the right. It fades while you watch and comes back when you move the mouse or tap. Double-click the picture (or press F) for full screen, M to mute.
 - The channel's flag, name, number, country, genre and language, plus a big **Play / Pause** button.
 - A **connection panel** that tells the truth: "Connecting…", "Trying backup source 2 of 3…", "Connected · On air · Source 1 of 2 · HLS · 720p", or "No signal" with the actual reason and a Retry button.
@@ -27,7 +27,7 @@ Around it is a modern navy, brushed-metal control panel, borrowed from our siste
 - **◀ CH / CH ▶** for good old channel surfing.
 - **Channel details**: pick a source by hand, rate it (👍 Smooth / ⚠ Buffers / ✖ Broken), test it, copy its link, and see how it's behaved for you before.
 
-### 18 presets
+### 27 presets
 Like the buttons on a car radio. Tap to watch; long-press (or Shift+Enter) to save whatever's on. They work across all your playlists, they keep their stream links fresh when a playlist reloads, and only the button you pressed lights up, even if you saved the same channel twice. (Favorites retired in their favour; any you had moved into the empty slots.)
 
 ### The channel picker
