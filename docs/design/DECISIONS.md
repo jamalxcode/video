@@ -94,6 +94,7 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - **A buffer that grows:** each stall or dropout raises the goal by 5 s (up to 45 s) for the rest of the visit, filled by playing 5 % slower (3 % when close, sound pitch kept) until the extra seconds are in hand. Trade-off: on troubled channels the picture drifts further behind live, and on live HLS the growth is gradual (a few seconds a minute) because hls.js can only buffer up to the live edge.
 - **Switch early:** when the buffer keeps shrinking and the source has delivered nothing for 4 s, a backup source takes over before the picture freezes (tested: 0.2 s gap, with 10 s buffered at once). A source that has recovered is left alone.
 - **Lighter picture after repeated dropouts:** three dropouts in 10 minutes on an hls.js channel lower the picture quality for now; otherwise a backup source.
+- **Fix (same day):** in Safari, channels that tested fine stuck on "Still loading after 15s". Safari's own HLS player (used for AirPlay) downloads nothing while paused, so the head start waited for data that never came. Safari's player now starts at once and keeps its own buffer; any player that gets no data within 6 s while waiting is started anyway.
 - Not taken from the radio: its own downloader for MP3/AAC (video players already buffer themselves), the relay, the playback log and anonymous stats.
 
 ## 14. A movable divider between the TV and the picker (2026-12-23)

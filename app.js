@@ -943,6 +943,7 @@ const Sleep = (() => {
    - early switch: when the buffer keeps shrinking, a backup source takes over before the picture freezes;
      after repeated dropouts on hls.js, a lower picture quality is used.
    ========================================================================= */
+const NO_DATA_WAIT = 6000; // no data at all while paused for this long: start playing so the player fetches
 const RECONNECT_CUSHION = 2, RECONNECT_MAX = 3, STALL_LIMIT = 8000, LOW_WATER = 2.5, SWITCH_GAP = 60000;
 const BUFFER_MAX = 45, BUFFER_STEP = 5, GROW_RATE = 0.97, GROW_FAST = 0.95, FAST_GAP = 4, GROW_GAP = 10000;
 const LIGHTER_AFTER = 3, DROP_WINDOW = 10 * 60000;
@@ -1035,8 +1036,11 @@ function cushion(token) {
       scheduleRender();
     });
   };
-  if (!want) return go();
+  // Safari's own HLS player (used for AirPlay) downloads little or nothing while paused and keeps its own
+  // buffer, so it starts at once; waiting for data that never comes left channels on "Still loading".
+  if (!want || nativeHls) return go();
   let shown = -1, best = 0, grewAt = performance.now();
+  const began = performance.now();
   const tick = () => {
     if (token !== playToken || session !== s) return;
     const ahead = bufferedAhead(), now = performance.now();
@@ -1044,6 +1048,7 @@ function cushion(token) {
     if (ahead > best + 0.2) { best = ahead; grewAt = now; }
     const stuck = engine === 'native' ? 1500 : 3000;
     if (ahead >= want || (s.readyAt && (now - grewAt > stuck || now - s.readyAt > (want + 4) * 1000))) return go();
+    if (!s.readyAt && now - began > NO_DATA_WAIT) return go(); // nothing buffers while paused: let the player fetch as it plays
     const sec = Math.floor(ahead);
     if (s.readyAt && sec !== shown) {
       shown = sec;
