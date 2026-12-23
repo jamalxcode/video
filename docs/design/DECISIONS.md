@@ -120,6 +120,10 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - First tested build (GitHub job, same day): 3,681 links of 1,193 multi-link channels tested in about a minute; the first link changed on 319 of them (Xumo and Pluto TV links often won on CORS or picture size).
 - Caveats: these services are region-locked; from Kuwait many will show "not available" (marked Off air or Blocked after testing). The lists are unofficial (hobby projects that read each service's catalogue).
 
+## 18. Long channel names shrink to fit (2026-12-23)
+- The owner (screenshot): "make the text smaller in the cell if it cannot fit the given width, for that entry" ("City Eden Birm…", "City Eden Class…").
+- **Decision:** only the names that don't fit get a smaller font, just enough to fit, down to 78 % of the normal size (smaller is hard to read); a name still too long ends in "…" as before, and the full name stays in the tooltip. Refitted when the picker changes width (window, divider, fold).
+
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).
 - Video's picker swipe fix (§10) hasn't been confirmed on the Fold yet (radio's has).

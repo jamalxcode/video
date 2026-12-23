@@ -135,6 +135,25 @@ window.Modern = (() => {
 
   /* ---------- the picker: Collections → Languages → Countries → Genres → Channels ---------- */
   let shownListId;
+  // A channel name too long for its row gets a smaller font, just enough to fit (down to 78 %); longer ones
+  // still end in "…". All widths are read first, then all sizes set, so 350 rows cost one layout.
+  const FIT_MIN = 0.78;
+  function fitNames(root) {
+    const els = [...root.querySelectorAll('.m-st-text strong')];
+    for (const el of els) el.style.fontSize = '';
+    const sizes = els.map(el => [el.clientWidth, el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)]);
+    els.forEach((el, i) => {
+      const [w, sw, fs] = sizes[i];
+      if (w && sw > w + 1) el.style.fontSize = (fs * Math.max(FIT_MIN, (w - 1) / sw)).toFixed(2) + 'px';
+    });
+  }
+  // Again when the picker changes width (window, divider, fold), once per frame.
+  let fitFrame = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(fitFrame);
+    fitFrame = requestAnimationFrame(() => fitNames($m('mColumns')));
+  }).observe($m('mColumns'));
+
   function draw() {
     // Another playlist opened (added, removed, imported, shared): show its channels, not the old filters.
     if (S.ui.currentId !== shownListId) {
@@ -190,6 +209,7 @@ window.Modern = (() => {
     const holder = $m('mColumns');
     const x = holder.scrollLeft, ys = [...holder.children].map(c => c.scrollTop);
     holder.innerHTML = lists + lCol + ccCol + gCol + chCol;
+    fitNames(holder);
     // What's chosen, always in sight: a language picked in a column that's scrolled off screen still narrows
     // everything, so it shows here with a ✕ to clear it.
     const names = (key, label, flag = () => '') => key.split('|').map(k => flag(k) + label(k));
