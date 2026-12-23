@@ -45,7 +45,7 @@ body.modern-ui #modernApp{display:block;height:100dvh;min-height:420px;overflow:
 #modernApp button:focus-visible,#modernApp input:focus-visible,#modernApp select:focus-visible{outline:3px solid #93d8ff;outline-offset:2px}
 #modernApp button:disabled{opacity:.45;cursor:not-allowed}
 #modernApp h1,#modernApp h2,#modernApp h3,#modernApp p{margin:0}
-#modernApp .m-shell{display:grid;grid-template-columns:184px minmax(310px,1fr) minmax(355px,560px);height:100%;gap:0}
+#modernApp .m-shell{display:grid;grid-template-columns:var(--navw,184px) minmax(310px,1fr) minmax(355px,560px);height:100%;gap:0}
 #modernApp .m-nav{display:flex;flex-direction:column;min-width:0;background:#122132;border-right:1px solid var(--m-border);padding:24px 12px 18px;overflow:auto}
 #modernApp .m-brand{display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:.08em;margin:3px 8px 34px;white-space:nowrap}
 #modernApp .m-brand b{color:var(--m-blue)}
@@ -145,7 +145,7 @@ body.modern-ui #modernApp{display:block;height:100dvh;min-height:420px;overflow:
 #modernApp .m-more{font-size:12px;color:var(--m-muted);padding:15px}
 #modernApp .m-backdrop{display:none}
 @media(max-width:1330px){
-  #modernApp .m-shell{grid-template-columns:67px minmax(300px,1fr) minmax(305px,480px)}
+  #modernApp .m-shell{grid-template-columns:var(--navw,67px) minmax(300px,1fr) minmax(305px,480px)}
   #modernApp .m-nav{padding-inline:7px;align-items:center}
   #modernApp .m-brand span,#modernApp .m-navitem span{display:none}
   #modernApp .m-navitem{justify-content:center;width:50px;font-size:24px!important}
@@ -237,12 +237,12 @@ body.modern-ui #modernApp{display:block;height:100dvh;min-height:420px;overflow:
 #modernApp .m-back-radio{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;min-height:44px;padding:10px 13px!important;border:1px solid #a2bdd4!important;border-radius:12px!important;background:#33546d!important;color:#f5faff!important;font-size:14px!important;font-weight:700!important;white-space:nowrap}
 #modernApp .m-back-radio:hover{background:#466b87!important}
 @media(min-width:1050px){
-  #modernApp:not(.m-browser-open) .m-shell{grid-template-columns:184px minmax(310px,1fr) 0}
+  #modernApp:not(.m-browser-open) .m-shell{grid-template-columns:var(--navw,184px) minmax(310px,1fr) 0}
   #modernApp:not(.m-browser-open) .m-browser{visibility:hidden;overflow:hidden;border:0;pointer-events:none}
   #modernApp:not(.m-browser-open) .m-central{width:100%}
 }
 @media(min-width:1050px) and (max-width:1330px){
-  #modernApp:not(.m-browser-open) .m-shell{grid-template-columns:67px minmax(300px,1fr) 0}
+  #modernApp:not(.m-browser-open) .m-shell{grid-template-columns:var(--navw,67px) minmax(300px,1fr) 0}
 }
 @media(max-width:1049px){
   #modernApp .m-browser-head{padding:8px 10px 4px}
@@ -383,7 +383,8 @@ dialog.wide{width:min(680px,calc(100vw - 24px - var(--sa-l) - var(--sa-r)))}
 dialog .dlg-acts{position:sticky;bottom:-20px;background:linear-gradient(transparent,#17293b 30%);padding:12px 0 4px;margin-bottom:-4px}
 body.modern-ui .toast{bottom:calc(20px + var(--sa-b) + var(--kb));max-width:calc(100vw - 32px - var(--sa-l) - var(--sa-r))}
 /* The TV picture never grows taller than the screen it's on */
-#modernApp .video-wrap{max-height:calc(100dvh - var(--sa-t) - var(--sa-b) - 120px);margin-inline:auto;width:min(100%,calc((100dvh - var(--sa-t) - var(--sa-b) - 120px) * 16 / 9))}
+/* --tvh: the height fitTV() (modern.js) leaves for the picture so the whole screen fits without scrolling */
+#modernApp .video-wrap{max-height:var(--tvh,calc(100dvh - var(--sa-t) - var(--sa-b) - 120px));margin-inline:auto;width:min(100%,calc(var(--tvh,calc(100dvh - var(--sa-t) - var(--sa-b) - 120px)) * 16 / 9))}
 
 /* Touch screens: every control at least 44 px, as Apple and Android recommend */
 @media (pointer:coarse){
@@ -469,7 +470,7 @@ body.modern-ui #modernApp{min-height:0}
 
 /* Draggable divider between the TV and the picker (wide screens): --pickcol holds the width you chose */
 @media(min-width:1050px){
-  #modernApp.m-browser-open:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-shell{grid-template-columns:184px minmax(360px,1fr) var(--pickcol,minmax(355px,560px))}
+  #modernApp.m-browser-open:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-shell{grid-template-columns:var(--navw,184px) minmax(360px,1fr) var(--pickcol,minmax(355px,560px))}
   #modernApp .m-browser{position:relative}
   #modernApp .m-resizer{position:absolute;left:-6px;top:0;bottom:0;width:12px;z-index:6;cursor:col-resize;touch-action:none}
   #modernApp .m-resizer::after{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
@@ -479,7 +480,7 @@ body.modern-ui #modernApp{min-height:0}
   #modernApp.m-resizing video{pointer-events:none}
 }
 @media(min-width:1050px) and (max-width:1330px){
-  #modernApp.m-browser-open:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-shell{grid-template-columns:67px minmax(360px,1fr) var(--pickcol,minmax(305px,480px))}
+  #modernApp.m-browser-open:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-shell{grid-template-columns:var(--navw,67px) minmax(360px,1fr) var(--pickcol,minmax(305px,480px))}
 }
 @media(max-width:1049px){#modernApp .m-resizer{display:none}}
 #modernApp.m-rail .m-resizer,#modernApp.m-dual-h .m-resizer,#modernApp.m-dual-v .m-resizer,#modernApp:not(.m-browser-open) .m-resizer{display:none}
@@ -503,3 +504,72 @@ body.modern-ui #modernApp{min-height:0}
 #modernApp .video-wrap.m-vfull,#modernApp .video-wrap:fullscreen{width:100vw!important;height:100vh!important;max-height:none!important;border-radius:0!important;aspect-ratio:auto}
 #modernApp .video-wrap:fullscreen video{object-fit:contain}
 @media(prefers-reduced-motion:reduce){#modernApp .m-vbar{transition:none}}
+
+/* ---------- compact screen (2026-12-23): menu slides out, title on top, presets under the picture ---------- */
+@media(min-width:1050px){
+  #modernApp:not(.m-rail) #mNavToggle{display:inline-block;font-size:21px;padding:4px 10px!important;border-radius:10px!important}
+  #modernApp:not(.m-rail) #mNavToggle:hover{background:#2a4257!important}
+  #modernApp.m-nav-hide:not(.m-rail):not(.m-dual-h):not(.m-dual-v){--navw:0px}
+  #modernApp.m-nav-hide:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-nav{visibility:hidden;overflow:hidden;padding-inline:0;border:0}
+}
+#modernApp.m-nav-anim .m-shell{transition:grid-template-columns .28s ease}
+#modernApp.m-nav-anim .m-nav{transition:visibility .28s}
+@media(prefers-reduced-motion:reduce){#modernApp.m-nav-anim .m-shell{transition:none}}
+#modernApp .m-header{padding:8px 18px;min-height:56px}
+#modernApp .m-center-scroll{padding:clamp(10px,1.3vw,18px);gap:12px;flex:1 1 auto} /* fills the column, so fitTV() measures the real space */
+#modernApp .m-player,#modernApp .m-section{padding:clamp(11px,1.3vw,16px);border-radius:18px}
+#modernApp .m-now{padding:0 0 10px;gap:12px}
+#modernApp .m-now-logo{width:48px;height:48px;border-radius:12px;font-size:22px}
+#modernApp .m-now h1{font-size:clamp(18px,1.6vw,24px);margin-bottom:2px;line-height:1.15}
+#modernApp .m-now p{font-size:12px;line-height:1.3}
+#modernApp .m-now-song{margin-top:2px;font-size:13px!important}
+#modernApp .m-now-badge{flex:none;display:flex;align-items:center}
+#modernApp .m-now-badge:empty{display:none}
+#modernApp .m-play{width:48px;height:48px;font-size:22px!important}
+#modernApp .m-screen{margin:0}
+#modernApp .m-presets-strip{margin-top:10px}
+#modernApp .m-presets{grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+#modernApp .m-preset{min-height:50px;padding:13px 3px 3px!important;border-radius:9px!important;gap:1px}
+#modernApp .m-preset img{width:30px;height:20px}
+#modernApp .m-preset svg{width:20px;height:20px}
+#modernApp .m-preset .m-fallback{font-size:15px}
+#modernApp .m-preset-add{font-size:15px;line-height:1}
+#modernApp .m-preset-number{font-size:9px;top:2px;left:5px}
+#modernApp .m-preset-label{font-size:9.5px}
+#modernApp .m-player-row{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:10px}
+#modernApp .m-player-row .m-connection{flex:1 1 240px;min-height:44px;padding:5px 12px;border-radius:12px;gap:10px}
+#modernApp .m-player-row .m-connection strong{font-size:13px}
+#modernApp .m-player-row .m-connection small{font-size:11.5px}
+#modernApp .m-player-row .m-player-tools{margin-top:0;flex:1 1 auto;gap:12px}
+#modernApp .m-details{margin-top:8px;padding-top:4px}
+#modernApp .m-details summary{padding:2px 0;font-size:12.5px}
+#modernApp .m-section-head{margin-bottom:8px}
+#modernApp .m-section h2{font-size:15px}
+#modernApp .m-recent{grid-template-rows:minmax(36px,auto);padding-bottom:2px}
+#modernApp .m-recent button{padding:5px 7px!important}
+@media(max-width:620px){
+  #modernApp .m-presets{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+  #modernApp .m-now-logo{width:42px;height:42px}
+  #modernApp .m-play{width:46px;height:46px}
+}
+@media (pointer:coarse){#modernApp .m-preset{min-height:48px}}
+/* Short screens (laptops at 720–800 px): presets in one row of 18 logo buttons, names on hover, so it all fits */
+@media(max-height:800px) and (min-width:621px){
+  #modernApp .m-presets{grid-template-columns:repeat(18,minmax(0,1fr));gap:4px}
+  #modernApp .m-preset{min-height:38px;padding:11px 1px 2px!important}
+  #modernApp .m-preset-label{display:none}
+  #modernApp .m-preset img{width:26px;height:18px}
+}
+/* The TV frame hugs the picture (6 px padding + 1 px border each side), centred */
+#modernApp .m-screen{width:min(100%,calc(var(--tvh,calc(100dvh - var(--sa-t) - var(--sa-b) - 120px)) * 16 / 9 + 14px));margin-inline:auto}
+#modernApp .m-screen .video-wrap{width:100%}
+#modernApp.m-rail .m-screen,#modernApp.m-dual-h .m-screen,#modernApp.m-dual-v .m-screen{width:auto}
+#modernApp.m-rail .m-screen .video-wrap{width:min(100%,calc((100dvh - var(--sa-t) - var(--sa-b) - 60px) * 16 / 9))}
+#modernApp.m-dual-v .m-screen .video-wrap{width:min(100%,calc((var(--seg-first) - 150px) * 16 / 9))}
+@media(max-width:620px){#modernApp .m-screen{width:calc(100% + 8px);margin:0 -4px}} /* phones: the frame reaches 4 px past the card edges, as before */
+/* Landscape phones (rail): presets beside the picture, 9 per row, names on hover / long-press */
+#modernApp.m-rail .m-presets{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+#modernApp.m-rail .m-preset{min-height:40px;padding:11px 1px 2px!important}
+#modernApp.m-rail .m-preset-label{display:none}
+#modernApp.m-rail .m-presets-strip{margin-top:6px}
+#modernApp.m-rail .m-player>.m-screen{grid-row:1 / span 8}

@@ -50,7 +50,20 @@ window.Modern = (() => {
   function syncInert() {
     root.querySelector('.m-central').inert = (overlayMode() && browserOpen) || (navOverlay() && navOpen);
     $m('mBrowser').inert = !browserOpen || (navOverlay() && navOpen);
-    $m('mNav').inert = navOverlay() && !navOpen;
+    $m('mNav').inert = navOverlay() ? !navOpen : (navHidden && !railMode());
+    $m('mNavToggle').setAttribute('aria-expanded', String(navOverlay() ? navOpen : !navHidden));
+  }
+  // On wide screens the menu slides out of the way (☰) and back; remembered in this browser.
+  const NAV_KEY = 'video-nav-hidden';
+  let navHidden = localStorage.getItem(NAV_KEY) === '1';
+  root.classList.toggle('m-nav-hide', navHidden);
+  function hideNav(hide) {
+    navHidden = hide;
+    root.classList.add('m-nav-anim'); // animate this change only (not the divider drag)
+    root.classList.toggle('m-nav-hide', hide);
+    setTimeout(() => root.classList.remove('m-nav-anim'), 320);
+    try { localStorage.setItem(NAV_KEY, hide ? '1' : '0'); } catch { /* private mode */ }
+    syncInert();
   }
   // auto: opened or closed by a fold, not by you; after folding back the picker returns to your choice.
   function openBrowser(open, auto = false) {
@@ -433,7 +446,7 @@ window.Modern = (() => {
   /* ---------- wiring ---------- */
   $m('mChannelToggle').addEventListener('click', () => openBrowser(!browserOpen));
   $m('mBrowserClose').addEventListener('click', () => openBrowser(false));
-  $m('mNavToggle').addEventListener('click', () => openNav(!navOpen));
+  $m('mNavToggle').addEventListener('click', () => (navOverlay() ? openNav(!navOpen) : hideNav(!navHidden)));
   $m('mBackdrop').addEventListener('click', () => { openBrowser(false); openNav(false); });
   $m('mSettings').addEventListener('click', openSettings);
   $m('mPlay').addEventListener('click', playPause);
@@ -569,7 +582,33 @@ window.Modern = (() => {
     if (!navOverlay()) openNav(false);
     syncInert();
     if (browserOpen) fitMergedNames();
+    fitTV();
   }
+  // The picture takes the height that's left, so the whole screen fits without scrolling: title, picture,
+  // presets, controls, "Recently watched". On a screen too short even for that, the picture stays at TV_MIN
+  // and the rest scrolls. Rail and fold layouts size it themselves.
+  const scroller = root.querySelector('.m-center-scroll'), tvWrap = root.querySelector('.video-wrap');
+  const TV_MIN = 200;
+  function fitTV() {
+    if (railMode() || dual || document.fullscreenElement || document.webkitFullscreenElement) {
+      root.style.removeProperty('--tvh');
+      return;
+    }
+    const det = $m('mDetails');
+    const extra = det.open ? det.offsetHeight - (det.querySelector('summary')?.offsetHeight || 0) : 0; // opening details may scroll
+    // Height of everything else, measured from the content itself (not the scroll height, which never drops
+    // below the visible area and so would never let the picture grow back).
+    const kids = [...scroller.children].filter(k => k.offsetParent);
+    const cs = getComputedStyle(scroller);
+    const content = kids.at(-1).getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const others = content - tvWrap.getBoundingClientRect().height - extra;
+    const h = Math.floor(scroller.clientHeight - others);
+    root.style.setProperty('--tvh', Math.max(h, TV_MIN) + 'px'); // too short a screen: smallest picture, then scroll
+  }
+  let fitTvFrame = 0;
+  const refitTV = () => { cancelAnimationFrame(fitTvFrame); fitTvFrame = requestAnimationFrame(fitTV); };
+  new ResizeObserver(refitTV).observe(scroller);
+  for (const el of scroller.querySelectorAll('.m-now, .m-presets-strip, .m-player-row, .m-section')) new ResizeObserver(refitTV).observe(el);
   // The divider between the TV and the picker on wide screens: drag it (or use ← → when it has focus) to make the
   // picker narrower or wider; double-click puts it back. The width is remembered in this browser.
   const PICK_KEY = 'video-picker-width', resizer = $m('mResizer');

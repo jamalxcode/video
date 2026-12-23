@@ -124,6 +124,15 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - The owner (screenshot): "make the text smaller in the cell if it cannot fit the given width, for that entry" ("City Eden Birm…", "City Eden Class…"). A shrink-to-fit version (down to 78 %) went live first; the owner then asked: "make it 2 lines if needed".
 - **Decision:** a name too long for one line wraps onto a second line at the normal size; past two lines it ends in "…" (full name in the tooltip). Two lines fit in the existing row height, so the list doesn't jump. Pure CSS, no measuring.
 
+## 19. A compact screen that fits without scrolling (2026-12-23)
+- The owner (screenshots): "have the left most panel slide in and out; move the channel title to the top of the display; move the preset channels to the display on the bottom; and overall let each part take less space vertically, to allow everything to fit with no need to scroll up and down".
+- **Decision:**
+  - **Menu:** on computers the ☰ button (now shown there too) slides the left menu out and back; the screen widens into the space. Remembered in this browser. Phones keep the drawer; landscape phones keep the rail.
+  - **Title on top:** logo, channel name, country/genre/language, status and the big Play button sit above the picture ("NOW PLAYING" label dropped).
+  - **Presets under the picture:** 18 small buttons, 9 per row (logo, number, short name), right below the picture inside the TV card; on short screens (≤ 800 px tall, e.g. 1280×720 laptops) one row of 18 logo buttons with names on hover; phones 6 per row.
+  - **Less height everywhere:** header, title, paddings and gaps reduced; connection status and controls on one row; "Recently watched" on one row.
+  - **The picture fills what's left:** it's sized so the whole screen fits with no scrolling (at 1512×860, 1920×1000, 1280×720 and 1100×700, with the picker open or closed and the menu shown or hidden); it never goes below 200 px tall (then the rest scrolls). The TV frame hugs the picture. Phones scroll as before.
+
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).
 - Video's picker swipe fix (§10) hasn't been confirmed on the Fold yet (radio's has).

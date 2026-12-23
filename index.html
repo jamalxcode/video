@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="modern.css?v=9">
+<link rel="stylesheet" href="modern.css?v=10">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://iptv-org.github.io" crossorigin>
 </head>
@@ -39,7 +39,7 @@
 
     <section class="m-central">
       <header class="m-header">
-        <div><button type="button" id="mNavToggle" aria-label="Menu" title="Menu">☰</button><span class="m-brandtext">video.sala.company</span></div>
+        <div><button type="button" id="mNavToggle" aria-label="Menu" aria-expanded="true" title="Show or hide the menu">☰</button><span class="m-brandtext">video.sala.company</span></div>
         <div class="m-head-actions">
           <button type="button" id="mChannelToggle" class="m-station-launch" aria-expanded="false" title="Channel picker"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5l4 4 4-4"/><rect x="2.5" y="6.5" width="19" height="13" rx="2.5"/><path d="M8 22h8"/></svg> <span>Channels</span></button>
           <button type="button" id="mSettings" aria-label="Settings" title="Settings &amp; backup">⚙</button>
@@ -48,7 +48,13 @@
 
       <div class="m-center-scroll">
         <section class="m-player" aria-label="Now playing">
-          <div class="m-eyebrow">NOW PLAYING <span id="mNowBadge"></span></div>
+          <!-- Channel title at the top of the TV, presets right under the picture (owner, 2026-12-23) -->
+          <div class="m-now">
+            <div class="m-now-logo" id="mNowLogo">▶</div>
+            <div class="m-now-labels"><h1 id="mNowName">Pick a channel</h1><p id="mNowMeta">Tap Channels to find something to watch</p></div>
+            <span id="mNowBadge" class="m-now-badge"></span>
+            <button type="button" id="mPlay" class="m-play" aria-label="Play" title="Play / Pause (Space)">▶</button>
+          </div>
           <div class="m-screen">
             <div class="video-wrap">
               <video id="video" playsinline x-webkit-airplay="allow"></video>
@@ -77,11 +83,10 @@
               </div>
             </div>
           </div>
-          <div class="m-now">
-            <div class="m-now-logo" id="mNowLogo">▶</div>
-            <div class="m-now-labels"><h1 id="mNowName">Pick a channel</h1><p id="mNowMeta">Tap Channels to find something to watch</p></div>
-            <button type="button" id="mPlay" class="m-play" aria-label="Play" title="Play / Pause (Space)">▶</button>
+          <div class="m-presets-strip" aria-label="Presets">
+            <div id="mPresets" class="m-presets" title="Tap to watch · long-press to save the channel that’s on"></div>
           </div>
+          <div class="m-player-row">
           <div class="m-connection" id="mConnection" role="status" aria-live="polite">
             <span class="m-connection-dot"></span>
             <div><strong id="mConnTitle">Ready</strong><small id="mConnSub">Choose a channel to watch</small></div>
@@ -97,6 +102,7 @@
               <button type="button" id="mNext" aria-label="Next channel" title="Next channel (→)"><span>CH</span> ▶</button>
             </div>
             <div class="m-volume"><label for="mVolume">Volume</label><input id="mVolume" type="range" min="0" max="100" step="1" value="100"></div>
+          </div>
           </div>
           <details class="m-details" id="mDetails">
             <summary>Channel details, sources and rating</summary>
@@ -114,11 +120,6 @@
             </div>
             <div id="nowStats" class="stats"></div>
           </details>
-        </section>
-
-        <section class="m-section" aria-label="Presets">
-          <div class="m-section-head"><h2>Presets</h2><span>Long-press to save the channel that’s on</span></div>
-          <div id="mPresets" class="m-presets"></div>
         </section>
 
         <section class="m-section" aria-label="Recently watched">
@@ -220,7 +221,7 @@
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="app.js?v=41"></script>
-<script src="modern.js?v=18"></script>
+<script src="modern.js?v=19"></script>
 <!-- Offline shell: the app's files are kept in the browser (sw.js), so it opens instantly and without network -->
 <script>
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
