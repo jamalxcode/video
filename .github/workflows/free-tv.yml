@@ -1,8 +1,9 @@
-# Keeps lists/free-tv.m3u8 in step with https://github.com/Free-TV/IPTV.
+# Keeps lists/free-tv.m3u8 in step with https://github.com/Free-TV/IPTV, and rebuilds lists/fast.m3u8
+# (free streaming services, combined with no duplicates by scripts/fast.mjs).
 # The player loads Free-TV from this copy first: it's on the same site as the player, so it
 # works on networks that block raw.githubusercontent.com, and jsDelivr can't serve Free-TV
 # (its repo is over jsDelivr's 50 MB limit).
-name: Refresh Free-TV copy
+name: Refresh channel lists
 
 on:
   schedule:
@@ -30,15 +31,25 @@ jobs:
           mkdir -p lists
           cp /tmp/free-tv.m3u8 lists/free-tv.m3u8
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Samsung TV Plus, Plex, Pluto TV, Xumo, Roku and two community lists: duplicates folded into one
+      # channel, best link first (each duplicate link is tested). A failure keeps yesterday's list.
+      - name: Build the streaming-services list
+        continue-on-error: true
+        run: node scripts/fast.mjs
+
       - name: Commit if it changed, then publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git diff --quiet -- lists/free-tv.m3u8 && { echo "No change"; exit 0; }
+          git diff --quiet -- lists/ && { echo "No change"; exit 0; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lists/free-tv.m3u8
-          git commit -m "Free-TV copy refreshed"
+          git add lists/free-tv.m3u8 lists/fast.m3u8
+          git commit -m "Channel lists refreshed"
           git push
           # Pushes made by this workflow don't start a Pages build by themselves.
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

@@ -2,7 +2,7 @@
 
 **Live at https://video.sala.company** · part of [Sala Company](https://go.sala.company), free apps that run in your browser
 
-Remember when a TV was a wooden box with rabbit ears, and changing the channel meant getting off the sofa? This is that feeling, minus the sofa part. Open the page and about **12,400 free TV channels** from around the world load by themselves: news, cooking shows, anime, weather, and the occasional shopping channel in a language you don't speak. No account, no app store, no subscription. It's a web page.
+Remember when a TV was a wooden box with rabbit ears, and changing the channel meant getting off the sofa? This is that feeling, minus the sofa part. Open the page and about **16,400 free TV channels** from around the world load by themselves: news, cooking shows, anime, weather, and the occasional shopping channel in a language you don't speak. No account, no app store, no subscription. It's a web page.
 
 Under the hood it's a player for M3U / M3U8 IPTV playlists, built from plain HTML, CSS and JavaScript with no build step, hosted for free on GitHub Pages.
 
@@ -14,6 +14,9 @@ Under the hood it's a player for M3U / M3U8 IPTV playlists, built from plain HTM
 The picture is a little time machine. When nothing's on you get the classic **colour-bar test card**. Change channel and you get **static**, then a green **CH 378** in the corner like an old set. When a stream gives up, a cable-company style **NO SIGNAL** box says why, with Next channel, Retry and Copy link for VLC. Scanlines included (switchable in Settings if you're not feeling nostalgic).
 
 Around it is a modern navy, brushed-metal control panel, borrowed from our sister site [radio.sala.company](https://radio.sala.company), so the two feel like a matching hi-fi set.
+
+### More channels
+- The default list now combines **iptv-org**, **Free-TV** and **free streaming services**: Samsung TV Plus, Plex, Pluto TV, Xumo Play, The Roku Channel, Nexonic IPTV and a free Australia/UK/Malta list, about **16,400 channels**. Each channel shows up once: copies from different services and regions are folded into one, with the best-quality working link tried first and the rest kept as backups. Many of the streaming services only play in their home country.
 
 ### Now playing
 - **One control bar along the bottom of the picture** (the same in every browser): play/pause and ● LIVE on the left; mute, volume, picture-in-picture, AirPlay and full screen on the right. It fades while you watch and comes back when you move the mouse or tap. Double-click the picture (or press F) for full screen, M to mute.

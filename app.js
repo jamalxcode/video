@@ -144,10 +144,14 @@ const IPTV_ORG = 'https://iptv-org.github.io/iptv/';
 const FREE_TV = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
 // A playlist's url can hold several lists separated by spaces; they're downloaded together and
 // combined, so a channel found in both becomes one channel with backup sources.
-const DEFAULT_PLAYLIST = { name: 'All channels (iptv-org + Free-TV)', url: IPTV_ORG + 'index.m3u ' + FREE_TV };
-// What the default list was before Free-TV was added; saved copies are upgraded on start.
-const OLD_DEFAULT = { name: 'iptv-org (all channels)', url: IPTV_ORG + 'index.m3u' };
-const isDefaultList = url => url === DEFAULT_PLAYLIST.url || url === OLD_DEFAULT.url;
+// Free streaming services (Samsung TV Plus, Plex, Pluto TV, Xumo Play, The Roku Channel) and two community
+// lists, combined with no duplicates by scripts/fast.mjs (daily, .github/workflows/free-tv.yml).
+const FAST = 'https://raw.githubusercontent.com/jamalxcode/video/main/lists/fast.m3u8';
+const DEFAULT_PLAYLIST = { name: 'All channels (iptv-org + Free-TV + streaming services)', url: IPTV_ORG + 'index.m3u ' + FREE_TV + ' ' + FAST };
+// What the default list used to be; saved copies are upgraded on start.
+const OLD_DEFAULTS = [{ name: 'iptv-org (all channels)', url: IPTV_ORG + 'index.m3u' },
+  { name: 'All channels (iptv-org + Free-TV)', url: IPTV_ORG + 'index.m3u ' + FREE_TV }];
+const isDefaultList = url => url === DEFAULT_PLAYLIST.url || OLD_DEFAULTS.some(o => o.url === url);
 const splitUrls = url => (url || '').split(/\s+/).filter(Boolean);
 // iptv-org.github.io is blocked on some networks (the connection is reset). The same files are
 // published from the repos' gh-pages branches on these hosts, tried in this order; the first mirror
@@ -173,8 +177,10 @@ const RAW_MIRRORS = [
 // copy instead (lists/free-tv.m3u8, refreshed daily by .github/workflows/free-tv.yml): same site,
 // so it loads wherever the player itself loads. It's tried first; GitHub is the fallback.
 const FREE_TV_COPY = new URL('lists/free-tv.m3u8', location.href).href;
+const FAST_COPY = new URL('lists/fast.m3u8', location.href).href; // this site's own file: tried first
 const mirrorUrls = url => (IPTV_RE.test(url) ? [url, ...IPTV_MIRRORS.map(to => url.replace(IPTV_RE, to))]
   : url === FREE_TV ? [FREE_TV_COPY, url, url.replace(RAW_RE, RAW_MIRRORS[3])]
+  : url === FAST ? [FAST_COPY, url, ...RAW_MIRRORS.map(to => url.replace(RAW_RE, to))]
   : RAW_RE.test(url) ? [url, ...RAW_MIRRORS.map(to => url.replace(RAW_RE, to))] : [url]);
 const MIRROR_STAGGER = 3000; // start the next mirror after this long without an answer
 // fetch() over the mirrors of an iptv-org URL: the first one to answer OK wins, the rest are
@@ -1949,9 +1955,9 @@ async function init() {
   ]);
   S.recent = recentList || [];
   S.playlists = pls || [];
-  // The automatic list used to be iptv-org alone: add Free-TV to it, downloaded on the next refresh.
+  // The automatic list used to be iptv-org alone, then iptv-org + Free-TV: bring it up to date (downloaded now).
   for (const p of S.playlists) {
-    if (p.url === OLD_DEFAULT.url && p.name === OLD_DEFAULT.name) {
+    if (OLD_DEFAULTS.some(o => p.url === o.url && p.name === o.name)) {
       Object.assign(p, { url: DEFAULT_PLAYLIST.url, name: DEFAULT_PLAYLIST.name, updatedAt: 1 }); // 1: long ago, so it refreshes now
       DB.put('kv', S.playlists, 'playlists');
     }

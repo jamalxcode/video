@@ -4,7 +4,7 @@ This file guides Claude Code when working in this repository.
 
 ## Overview
 
-video.sala.company (live at https://video.sala.company) is a browser IPTV player for M3U/M3U8 playlists, styled as a retro TV next to a radio.sala.company-style navy/brushed-metal UI with a Finder-style channel picker. With no playlist it auto-loads iptv-org combined with Free-TV (about 12,400 channels). It is plain HTML/CSS/vanilla JS with no build step and no package.json; playback uses hls.js and mpegts.js from jsDelivr plus native `<video>`.
+video.sala.company (live at https://video.sala.company) is a browser IPTV player for M3U/M3U8 playlists, styled as a retro TV next to a radio.sala.company-style navy/brushed-metal UI with a Finder-style channel picker. With no playlist it auto-loads iptv-org combined with Free-TV and free streaming services (about 16,400 channels). It is plain HTML/CSS/vanilla JS with no build step and no package.json; playback uses hls.js and mpegts.js from jsDelivr plus native `<video>`.
 
 ## Commands
 
@@ -24,6 +24,7 @@ python3 -m http.server 8000
 - `modern.css`: screen and dialog styles plus the retro TV effects.
 - `manifest.webmanifest` + `icon-*.png`: installable app.
 - `sw.js`: offline shell. Page is network-first (4 s timeout, then cache); same-origin app files stale-while-revalidate; CDN libs (hls.js, mpegts.js, flag polyfill, Google Fonts) cache-first; `lists/` and all streams/iptv-org/mirror requests are never cached.
+- `lists/fast.m3u8` + `scripts/fast.mjs` (Node 22, no dependencies): free streaming services (Samsung TV Plus, Plex, Pluto TV, Xumo Play, The Roku Channel) and two community lists (Nexonic IPTV, bstillitano/free-iptv AU/UK/MT), combined with no duplicates: links iptv-org or Free-TV already have are dropped; a channel they already have (same ID, same name in the same country, or same name and language) gets the links as extra sources; the rest are grouped by name + language into one channel (`<slug>.<cc>@FAST`) with links ordered best first (tested from GitHub: CORS on every redirect hop, then highest `RESOLUTION`, then bandwidth; `--no-probe` uses name hints). A service that fails to download keeps the last build's channels (`x-src` attribute). Part of the default list (`FAST`, loaded from the same-site copy first, like Free-TV).
 - `lists/free-tv.m3u8`: same-origin copy of the Free-TV playlist (works where raw.githubusercontent.com is blocked; jsDelivr can't serve it).
 - `mirror/mirror.js`: Cloudflare Worker that proxies/caches iptv-org playlist and API files for 6 h. Deployed separately to Cloudflare (no wrangler config in repo); not part of the Pages site.
 - iptv-org downloads race up to seven sources (iptv-org.github.io, the Worker, raw.githubusercontent.com, jsDelivr hosts, githack), staggered by 3 s; first good response wins.
@@ -35,13 +36,13 @@ All user data (playlists, presets, ratings, test results, settings) lives in the
 
 - GitHub Pages serves the `main` branch root (no Pages build workflow). Pushing to `main` deploys live. `.nojekyll` is present.
 - Custom domain `video.sala.company` via `CNAME`.
-- `.github/workflows/free-tv.yml` ("Refresh Free-TV copy") runs daily (and on dispatch): downloads Free-TV's `playlist.m3u8`, sanity-checks it (`#EXTM3U` header, >= 500 `#EXTINF`), commits `lists/free-tv.m3u8` if changed, then triggers a Pages build via `gh api` (bot pushes don't start one on their own). Expect bot commits on `main`; pull before pushing.
+- `.github/workflows/free-tv.yml` ("Refresh channel lists") runs daily (and on dispatch): downloads Free-TV's `playlist.m3u8`, sanity-checks it (`#EXTM3U` header, >= 500 `#EXTINF`), rebuilds `lists/fast.m3u8` with `node scripts/fast.mjs` (continue-on-error), commits either if changed, then triggers a Pages build via `gh api` (bot pushes don't start one on their own). Expect bot commits on `main`; pull before pushing.
 
 ## Conventions and gotchas
 
 - With each release bump BOTH:
-  - asset query strings in `index.html` (currently `modern.css?v=8`, `app.js?v=40`, `modern.js?v=16`) for the files that changed, and
-  - `CACHE` in `sw.js` (currently `video-shell-v23`).
+  - asset query strings in `index.html` (currently `modern.css?v=8`, `app.js?v=41`, `modern.js?v=16`) for the files that changed, and
+  - `CACHE` in `sw.js` (currently `video-shell-v24`).
   Otherwise returning visitors keep stale files.
 - If you add a new app file, add it to `SHELL` in `sw.js`.
 - Keep the GoatCounter snippet at the end of `index.html` intact (endpoint `https://salacompany.goatcounter.com/count`, skipped on localhost, path prefixed with `location.host`).
