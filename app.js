@@ -1890,7 +1890,7 @@ function wire() {
 
   // Keyboard / TV remote:
   //   ↑ ↓ ← →  previous / next channel     0-9  type a channel number
-  //   Space  pause                          S    sleep timer (Esc is modern.js's: closes the menu or picker)
+  //   Space  pause    S  sleep timer    M  mute    F  full screen (Esc is modern.js's: closes the menu or picker)
   document.addEventListener('keydown', e => {
     if (e.target.closest?.('input, textarea, select, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
     const onButton = !!e.target.closest?.('button, a, video');
@@ -1901,6 +1901,8 @@ function wire() {
     else if (['ArrowUp', 'ArrowLeft', 'p', 'ChannelDown', 'MediaTrackPrevious'].includes(k)) { handled(); step(-1); }
     else if (k === ' ' && !onButton && session?.started) { handled(); video.paused ? video.play().catch(() => {}) : video.pause(); }
     else if (k === 's' || k === 'S') Sleep.cycle();
+    else if (k === 'm' || k === 'M') video.muted = !video.muted;
+    else if (k === 'f' || k === 'F') window.Modern?.fullscreen?.();
   });
 
   // Remember volume and mute between channels and visits.

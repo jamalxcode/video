@@ -16,6 +16,7 @@ The picture is a little time machine. When nothing's on you get the classic **co
 Around it is a modern navy, brushed-metal control panel, borrowed from our sister site [radio.sala.company](https://radio.sala.company), so the two feel like a matching hi-fi set.
 
 ### Now playing
+- **One control bar along the bottom of the picture** (the same in every browser): play/pause and ● LIVE on the left; mute, volume, picture-in-picture, AirPlay and full screen on the right. It fades while you watch and comes back when you move the mouse or tap. Double-click the picture (or press F) for full screen, M to mute.
 - The channel's flag, name, number, country, genre and language, plus a big **Play / Pause** button.
 - A **connection panel** that tells the truth: "Connecting…", "Trying backup source 2 of 3…", "Connected · On air · Source 1 of 2 · HLS · 720p", or "No signal" with the actual reason and a Retry button.
 - **Sleep timer**: one menu from 15 minutes to 3 hours, with a live countdown. At zero the sound fades out over 10 seconds, like a polite parent turning off the TV.
@@ -62,7 +63,7 @@ The picker quietly checks the channels on screen as you scroll. Each check reads
 - **Has backup plans for its backup plans.** When the same channel appears in two lists, it becomes one channel with backup sources. If one source fails, the next takes over by itself.
 - **Gets past networks that block things.** The channel list is fetched from seven places in a staggered race: iptv-org.github.io, our own Cloudflare Worker, raw.githubusercontent.com, three jsDelivr hosts and githack. The first good answer wins. If they all fail, it keeps retrying and jumps back in the moment your connection returns. Free-TV loads from a copy on this very site, refreshed daily by a GitHub Action.
 - **Learns from watching.** Start times, failures and buffering are remembered, so the sources that work for *you* are tried first next time. Your own ratings always win over automated tests.
-- **Knows a remote when it sees one.** Arrow keys change channel, typing a number jumps to it (like punching in 4078), Space pauses, S sets the sleep timer, Esc closes the menu or picker. Lock-screen and Control Center controls work too, with the channel's name and logo.
+- **Knows a remote when it sees one.** Arrow keys change channel, typing a number jumps to it (like punching in 4078), Space pauses, S sets the sleep timer, M mutes, F goes full screen, Esc closes the menu or picker. Lock-screen and Control Center controls work too, with the channel's name and logo.
 - **Installs like an app.** Add to Home Screen on iPhone or Install in Chrome and it opens full screen with its own little TV icon.
 - **Works offline-ish.** The app itself opens with no network, showing your playlists and presets (the channels themselves still need the internet, sadly).
 

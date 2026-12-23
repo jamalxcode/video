@@ -107,6 +107,10 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - The owner saw only Arab and Middle Eastern countries in the picker: Arabic was chosen in the Languages column, which was scrolled off screen. Nothing was wrong, but nothing showed it either.
 - **Decision:** a bar under the search shows each chosen language, country and genre (with flags) as a chip with ✕, plus **Clear all** when there are several.
 
+## 16. All the picture's controls in one bottom bar (2026-12-23)
+- The owner (screenshot, Safari): "have the video controls all move to the bottom bar". Safari spreads its own controls over the picture (full screen and picture-in-picture top left, volume top right, play and AirPlay at the bottom), and a page can't rearrange them.
+- **Decision:** the browser's own controls are switched off and the site draws one bar along the bottom of the picture, the same in every browser: play/pause and a red **● LIVE** (or, for a recording, time and a seek bar) on the left; mute, volume (mouse screens), picture-in-picture, AirPlay (when an Apple TV is around, in Safari) and full screen on the right. It fades a few seconds after a channel starts and comes back when the mouse moves, the picture is tapped or the keyboard is used; it stays up while paused. Full screen takes the whole picture area, so the bar and the channel messages come along (iPhone only allows the system's own full-screen player). Double-click the picture or press F for full screen; M mutes.
+
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).
 - Video's picker swipe fix (§10) hasn't been confirmed on the Fold yet (radio's has).

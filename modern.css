@@ -481,3 +481,23 @@ body.modern-ui #modernApp{min-height:0}
 }
 @media(max-width:1049px){#modernApp .m-resizer{display:none}}
 #modernApp.m-rail .m-resizer,#modernApp.m-dual-h .m-resizer,#modernApp.m-dual-v .m-resizer,#modernApp:not(.m-browser-open) .m-resizer{display:none}
+
+/* ---------- the picture's control bar ---------- */
+#modernApp .m-vbar{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:6px;padding:22px 10px 8px;background:linear-gradient(transparent,#05080dcc 55%);opacity:0;transition:opacity .25s;pointer-events:none}
+#modernApp .video-wrap.m-vshow .m-vbar,#modernApp .m-vbar:has(:focus-visible){opacity:1;pointer-events:auto}
+#modernApp .video-wrap:not(.m-vshow){cursor:none}
+#modernApp .m-vbtn{display:grid;place-items:center;min-width:38px;height:38px;padding:0 6px!important;border-radius:10px!important;color:#f3f7fc!important;font-size:17px!important;line-height:1}
+#modernApp .m-vbtn:hover{background:#ffffff22!important}
+#modernApp .m-vbtn[hidden]{display:none}
+#modernApp .m-vlive{font:700 11px/1 system-ui,sans-serif;letter-spacing:.12em;color:#ff6b5f;padding:0 4px}
+#modernApp .m-vtime{font:600 12px/1 system-ui,sans-serif;color:#dfe8f1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#modernApp .m-vseek{flex:1;min-width:60px;accent-color:#8dd0f3}
+#modernApp .m-vspacer{flex:1}
+#modernApp .m-vseek:not([hidden])~.m-vspacer{flex:0}
+#modernApp .m-vvol{width:90px;accent-color:#8dd0f3}
+@media (pointer:coarse){#modernApp .m-vbtn{min-width:44px;height:44px}#modernApp .m-vvol{display:none}}
+@media(max-width:620px){#modernApp .m-vbar{gap:2px;padding:18px 6px 4px}#modernApp .m-vvol{display:none}}
+/* Full screen: the whole picture area, with this bar and the channel messages */
+#modernApp .video-wrap.m-vfull,#modernApp .video-wrap:fullscreen{width:100vw!important;height:100vh!important;max-height:none!important;border-radius:0!important;aspect-ratio:auto}
+#modernApp .video-wrap:fullscreen video{object-fit:contain}
+@media(prefers-reduced-motion:reduce){#modernApp .m-vbar{transition:none}}

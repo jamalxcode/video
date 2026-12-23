@@ -664,6 +664,91 @@ window.Modern = (() => {
   setInterval(saveState, 5000);
 
   for (const ev of ['playing', 'pause', 'waiting']) video.addEventListener(ev, () => paintLive());
+
+  /* ---------- the picture's control bar (one bar along the bottom, in every browser) ---------- */
+  const wrap = root.querySelector('.video-wrap'), vbar = $m('mVbar');
+  const vb = id => $m(id);
+  // Live or a recording? hls.js reports a finite length even for live streams, so ask it; mpegts.js is always live.
+  const isLive = () => {
+    if (engine === 'hls' && hls?.levels?.length) return hls.levels.some(l => l.details?.live);
+    if (engine === 'mpegts') return true;
+    return !Number.isFinite(video.duration) || video.duration > 86400;
+  };
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const two = n => String(Math.floor(n)).padStart(2, '0');
+  const clock = t => (t >= 3600 ? Math.floor(t / 3600) + ':' + two(t / 60 % 60) : Math.floor(t / 60)) + ':' + two(t % 60);
+  function paintBar() {
+    const playing = !video.paused && !!session?.started;
+    const busy = playing || ['tuning', 'buffering'].includes(TV.state);
+    vb('vPlay').textContent = busy ? '❚❚' : '▶';
+    vb('vPlay').setAttribute('aria-label', busy ? 'Pause' : 'Play');
+    vb('vPlay').disabled = !S.current;
+    const live = isLive();
+    vb('vLive').hidden = !live || !session?.started;
+    vb('vTime').hidden = vb('vSeek').hidden = live || !session?.started;
+    if (!live && session?.started) {
+      vb('vTime').textContent = clock(video.currentTime || 0) + ' / ' + clock(video.duration || 0);
+      if (document.activeElement !== vb('vSeek')) vb('vSeek').value = String(Math.round((video.currentTime / video.duration) * 1000) || 0);
+    }
+    const muted = video.muted || video.volume === 0;
+    vb('vMute').textContent = muted ? '🔇' : '🔊';
+    vb('vMute').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    if (document.activeElement !== vb('vVol')) vb('vVol').value = String(Math.round((video.muted ? 0 : video.volume) * 100));
+    vb('vPip').hidden = !(document.pictureInPictureEnabled || typeof video.webkitSetPresentationMode === 'function');
+    vb('vFull').setAttribute('aria-label', fsEl() ? 'Exit full screen' : 'Full screen');
+  }
+  // Fade the bar while a channel plays; any mouse move, tap or key brings it back for a few seconds.
+  let hideTimer = 0;
+  function wake() {
+    wrap.classList.add('m-vshow');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      // Keyboard focus in the bar keeps it up; focus left by a mouse click doesn't.
+      if (!video.paused && !vbar.matches(':hover') && !vbar.querySelector(':focus-visible')) wrap.classList.remove('m-vshow');
+    }, 2800);
+  }
+  wrap.addEventListener('pointermove', wake);
+  wrap.addEventListener('pointerdown', wake);
+  vbar.addEventListener('focusin', wake);
+  for (const ev of ['play', 'pause', 'playing', 'waiting', 'volumechange', 'durationchange', 'emptied']) video.addEventListener(ev, () => { paintBar(); if (video.paused) wrap.classList.add('m-vshow'); });
+  video.addEventListener('playing', wake); // starts the countdown to fade
+  video.addEventListener('timeupdate', () => { if (!isLive()) paintBar(); });
+  vb('vPlay').addEventListener('click', () => { playPause(); wake(); });
+  vb('vMute').addEventListener('click', () => {
+    if (video.muted || video.volume === 0) { video.muted = false; if (video.volume === 0) video.volume = 0.6; } else video.muted = true;
+  });
+  vb('vVol').addEventListener('input', e => { video.volume = +e.target.value / 100; video.muted = +e.target.value === 0; });
+  vb('vSeek').addEventListener('input', e => { if (Number.isFinite(video.duration)) video.currentTime = (+e.target.value / 1000) * video.duration; });
+  // Full screen: the whole picture area (so this bar and the channel messages come along); iPhone only allows
+  // the video itself, with the system's own controls.
+  async function toggleFull() {
+    try {
+      if (fsEl()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (wrap.requestFullscreen) await wrap.requestFullscreen();
+      else if (wrap.webkitRequestFullscreen) wrap.webkitRequestFullscreen();
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    } catch { if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); }
+    paintBar();
+  }
+  vb('vFull').addEventListener('click', toggleFull);
+  video.addEventListener('dblclick', toggleFull);
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { wrap.classList.toggle('m-vfull', !!fsEl()); paintBar(); });
+  vb('vPip').addEventListener('click', async () => {
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (video.requestPictureInPicture) await video.requestPictureInPicture();
+      else video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+    } catch { toast('Picture in picture isn’t available for this channel'); }
+  });
+  // AirPlay: Safari says when an Apple TV (or other AirPlay screen) is around.
+  if (window.WebKitPlaybackTargetAvailabilityEvent) {
+    video.addEventListener('webkitplaybacktargetavailabilitychanged', e => { vb('vAir').hidden = e.availability !== 'available'; });
+    vb('vAir').addEventListener('click', () => video.webkitShowPlaybackTargetPicker());
+  }
+  // Tapping the picture on a touch screen shows the bar (and doesn't pause): play/pause is the ▶ button.
+  wrap.classList.add('m-vshow');
+  paintBar();
+  setInterval(() => { if (!document.hidden) paintBar(); }, 1000);
   root.classList.toggle('m-browser-open', browserOpen);
   $m('mChannelToggle').setAttribute('aria-expanded', String(browserOpen));
   layout();
@@ -671,5 +756,5 @@ window.Modern = (() => {
   setInterval(() => { if (!document.hidden) refresh(); }, 900);
   refresh();
   // app.js calls sync() whenever the channels or their order change.
-  return { refresh, openBrowser, live: () => paintLive(), sync() { drawnSig = ''; refresh(); } };
+  return { refresh, openBrowser, fullscreen: () => toggleFull(), live: () => paintLive(), sync() { drawnSig = ''; refresh(); } };
 })();
