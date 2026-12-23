@@ -297,7 +297,7 @@ function parseM3U(text) {
         url,
         hdr: needsHeaders(ua, ref),
         // iptv-org marks these in the name: "Channel (720p) [Geo-blocked] [Not 24/7]"
-        geo: /\[geo[- ]?blocked\]/i.test(cur?.name || ''),
+        geo: /\[geo[- ]?blocked\]|Ⓖ/i.test(cur?.name || ''), // iptv-org's tag, Free-TV's Ⓖ
         part: /\[not 24\/7\]/i.test(cur?.name || ''),
         langs: splitList(cur?.lang).map(l => l.toLowerCase()),
         cc,
@@ -980,7 +980,7 @@ function dropped(s) {
   s.lastDrop = now;
   s.drops = (s.drops || []).filter(t => now - t < DROP_WINDOW);
   s.drops.push(now);
-  growBuffer();
+  if (!nativeHls) growBuffer(); // Safari's own player manages its buffer itself
   if (s.drops.length < LIGHTER_AFTER || now - (s.lighterAt || 0) < SWITCH_GAP) return;
   s.lighterAt = now;
   if (engine === 'hls' && hls?.levels?.length > 1) {
@@ -1372,7 +1372,10 @@ setInterval(() => {
     s.waitingAt = 0;
     return reconnect(s, 'The picture froze');
   }
-  if (!s.started || TV.state !== 'live' || video.paused) {
+  // Safari's own HLS player keeps its own buffer and doesn't show it to the page (it reads 0), so no readout,
+  // no growing and no slowing down there.
+  if (!s.started || TV.state !== 'live' || video.paused || nativeHls) {
+    if (nativeHls && growing()) setRate(1);
     if (S.buffered != null) { S.buffered = null; S.filling = 0; scheduleRender(); }
     return;
   }

@@ -95,6 +95,8 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - **Switch early:** when the buffer keeps shrinking and the source has delivered nothing for 4 s, a backup source takes over before the picture freezes (tested: 0.2 s gap, with 10 s buffered at once). A source that has recovered is left alone.
 - **Lighter picture after repeated dropouts:** three dropouts in 10 minutes on an hls.js channel lower the picture quality for now; otherwise a backup source.
 - **Fix (same day):** in Safari, channels that tested fine stuck on "Still loading after 15s". Safari's own HLS player (used for AirPlay) downloads nothing while paused, so the head start waited for data that never came. Safari's player now starts at once and keeps its own buffer; any player that gets no data within 6 s while waiting is started anyway.
+- **Second Safari fix (same day):** Safari's own HLS player doesn't show its buffer to the page (it reads 0), so the owner saw "0 of 45 s buffered" and the picture was being played slightly slower to fill a buffer that couldn't be measured. With Safari's player there's now no buffer readout, no growing and no slowing; it keeps its own buffer.
+- **Geo-blocked channels:** Free-TV marks them with Ⓖ (e.g. Australia's 9Gem, which shows a "VPN detected" slate outside Australia, VPN or not). Ⓖ now counts like iptv-org's [Geo-blocked]: such sources are tried last.
 - Not taken from the radio: its own downloader for MP3/AAC (video players already buffer themselves), the relay, the playback log and anonymous stats.
 
 ## 14. A movable divider between the TV and the picker (2026-12-23)
