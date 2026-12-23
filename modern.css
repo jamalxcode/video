@@ -220,6 +220,8 @@ body.modern-ui #modernApp{display:block;height:100dvh;min-height:420px;overflow:
    Full status text remains available via aria-label/title and browser legend. */
 #modernApp .m-st-text{display:flex;align-items:center;gap:6px;min-width:0;flex:1;white-space:nowrap}
 #modernApp .m-st-text strong{flex:1 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A name too long for one line wraps onto a second; past two lines it ends in "…". */
+#modernApp .m-st-text strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;white-space:normal;overflow-wrap:anywhere;line-height:1.2}
 #modernApp .m-st-text .m-status{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1;min-width:18px;font-weight:750}
 #modernApp .m-st-text .m-status-good{color:#122331;background:linear-gradient(135deg,#a9b8c7 0%,#f4f8fb 49%,#a7b6c6 100%);border:1px solid #e2ebf3;box-shadow:inset 0 1px 0 #fff8,0 0 0 1px #a8b9c33b;border-radius:5px;padding:4px 5px;text-shadow:none}
 #modernApp .m-st-row.m-verified{border-left-color:#e7edf4;background:linear-gradient(90deg,#d8e0e831,#c7d4e00b)}
