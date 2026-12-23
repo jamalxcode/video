@@ -136,7 +136,7 @@ function preconnect(url) {
 /* =========================================================================
    State
    ========================================================================= */
-const DEFAULT_SETTINGS = { slowStartSec: 6, timeoutSec: 15, autoSkip: false, autoTest: true, concurrency: 6, fx: true, bufferSec: 6 };
+const DEFAULT_SETTINGS = { slowStartSec: 6, timeoutSec: 15, autoSkip: true, autoTest: true, concurrency: 6, fx: true, bufferSec: 6 };
 // Loaded automatically for first-time visitors (https://github.com/iptv-org/iptv).
 const IPTV_ORG = 'https://iptv-org.github.io/iptv/';
 // Free-TV (https://github.com/Free-TV/IPTV): a hand-picked list of channels that are free to watch,
@@ -1122,6 +1122,8 @@ const hasBackup = () => session && session.idx < session.order.length - 1;
 
 function playChannel(ch, startUrl) {
   Sleep.wake();
+  clearTimeout(skipTimer); S.skipPending = false;
+  if (!S.autoStepping) S.skipRun = 0; // a channel you picked yourself starts a new run of auto-skips
   leaveSession();
   teardown();
   S.current = ch;
@@ -1273,18 +1275,31 @@ function onPlayFail(msg) {
   teardown();
   TV.noSignal();
   if (!s.started && nextSource()) return; // a backup source takes over
-  if (S.settings.autoSkip && !s.started) {
-    showOverlay(`✖ ${esc(msg)}<div class="muted">Skipping to the next working channel…</div>`);
-    setTimeout(() => { if (s.token === playToken) step(1, true); }, 1500);
+  // Auto-skip (default on, like radio.sala.company): move on after AUTO_SKIP_DELAY, at most AUTO_SKIP_MAX in a
+  // row; "Stay" keeps this channel (the usual No signal screen with Retry).
+  if (S.settings.autoSkip && !s.started && S.skipRun < AUTO_SKIP_MAX) {
+    showOverlay(`<b>NO SIGNAL</b><div>${esc(S.current?.name || 'This channel')} isn’t working right now</div><div class="muted">Trying the next channel in ${AUTO_SKIP_DELAY / 1000} s…</div>`,
+      [['stay', 'Stay'], ['next', 'Next now']]);
+    S.skipPending = true;
+    skipTimer = setTimeout(() => { if (s.token === playToken) autoStep(); }, AUTO_SKIP_DELAY);
     return;
   }
+  noSignalScreen(s, msg);
+}
+const AUTO_SKIP_DELAY = 3000, AUTO_SKIP_MAX = 5;
+let skipTimer = 0;
+function autoStep() { clearTimeout(skipTimer); S.skipPending = false; S.autoStepping = true; S.skipRun = (S.skipRun || 0) + 1; step(1, true); S.autoStepping = false; }
+function stayOnChannel() { clearTimeout(skipTimer); S.skipPending = false; if (session) noSignalScreen(session, S.note); }
+function noSignalScreen(s, msg) {
   const tried = s.order.length > 1 ? ` (tried all ${s.order.length} sources)` : '';
-  showOverlay(`<b>NO SIGNAL</b><div>Couldn’t play this channel${tried}</div><div class="muted">${esc(msg)}</div>`,
+  const many = S.settings.autoSkip && S.skipRun >= AUTO_SKIP_MAX ? `<div class="muted">Stopped skipping after ${AUTO_SKIP_MAX} channels in a row.</div>` : '';
+  showOverlay(`<b>NO SIGNAL</b><div>Couldn’t play this channel${tried}</div><div class="muted">${esc(msg)}</div>${many}`,
     [['next', 'Next channel'], ['retry', 'Retry'], ['copy', 'Copy link for VLC']]);
 }
 
 // Stop: the Play/Pause button while a channel is still tuning or buffering.
 function stopChannel() {
+  clearTimeout(skipTimer); S.skipPending = false;
   leaveSession();
   teardown();
   hideOverlay();
@@ -1320,6 +1335,7 @@ video.addEventListener('playing', () => {
   }
   TV.picture(s.ch);
   s.started = true;
+  S.skipRun = 0;
   s.liveAt = Date.now();
   addRecent(s.ch);
   clearTimeout(startTimer);
@@ -1883,7 +1899,8 @@ function wire() {
   $('#overlay').addEventListener('click', e => {
     const a = e.target.closest('[data-act]')?.dataset.act;
     if (!a) return;
-    if (a === 'next') step(1, true);
+    if (a === 'next') { clearTimeout(skipTimer); step(1, true); }
+    else if (a === 'stay') stayOnChannel();
     else if (a === 'retry' && S.current) playChannel(S.current);
     else if (a === 'copy') copyLink();
     else if (a === 'switch') { if (!nextSource()) toast('No other sources for this channel'); }
@@ -1964,6 +1981,8 @@ async function init() {
   }
   S.settings = { ...DEFAULT_SETTINGS, ...(settings || {}) };
   S.ui = { ...S.ui, ...(ui || {}) };
+  // Auto-skip became the default on 2026-12-23: switch it on once for saved settings (still a setting).
+  if (!S.ui.autoSkipDefault) { S.ui.autoSkipDefault = true; S.settings.autoSkip = true; DB.put('kv', S.settings, 'settings'); saveUi(); }
   const recent = Date.now() - 24 * 3600e3;
   for (const h of health || []) {
     S.health.set(h.url, h);

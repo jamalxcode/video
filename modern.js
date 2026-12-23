@@ -17,14 +17,24 @@ window.Modern = (() => {
   let chosenPreset = -1; // the exact slot tapped, even if the same channel is saved twice
   let holdTimer = 0, held = false;
   let items = [];        // the channels the picker lists (all of them, not only the rows drawn)
-  let drawnSig = '', presetSig = '', recentSig = '', liveSig = '';
+  let drawnSig = '', presetSig = '', recentSig = null, liveSig = ''; // recentSig null: the first draw always runs (hides an empty Recently watched)
+  const badLogos = new Set(); // logo links that failed to load this visit
 
   const safe = x => esc(String(x ?? ''));
   const alpha = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
   const sortName = n => n.trim().replace(/^[^\p{L}\p{N}]+/u, '');
-  const logo = (ch, cls = '') => ch?.logo
-    ? `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${safe(ch.logo)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'m-fallback',textContent:'▶'}))">`
-    : '<span class="m-fallback">▶</span>';
+  // Logos: a failed one is remembered (badLogos) and drawn as a lettered tile from then on, so redraws don't
+  // fetch it again or make the row jump. Channels without a logo get the same tile (2 letters, colour by name).
+  const initials = name => {
+    const w = sortName(String(name || '')).match(/[\p{L}\p{N}]+/gu) || ['?'];
+    return (w.length > 1 ? [...w[0]][0] + [...w[1]][0] : [...w[0]].slice(0, 2).join('')).toUpperCase(); // "3AW" → 3A, "Sky News" → SN
+  };
+  const hue = name => [...String(name || '')].reduce((h, c) => (h * 31 + c.codePointAt(0)) % 360, 7);
+  const tile = ch => `<span class="m-fallback m-initials" style="--hue:${hue(ch?.name)}" aria-hidden="true">${safe(initials(ch?.name))}</span>`;
+  const logo = (ch, cls = '') => ch?.logo && !badLogos.has(ch.logo)
+    ? `<img class="${cls}" loading="lazy" referrerpolicy="no-referrer" src="${safe(ch.logo)}" alt="" data-name="${safe(ch.name)}" onerror="videoLogoFailed(this)">`
+    : tile(ch);
+  window.videoLogoFailed = img => { badLogos.add(img.getAttribute('src')); img.outerHTML = tile({ name: img.dataset.name }); };
   const channelFor = c => S.byKey.get(c.key) || c;
   const status = ch => { try { return channelStatus(ch); } catch { return { cls: 'untested', label: '' }; } };
   // Verified: a real test or play (or your own "Smooth" rating) shows it works, not just a guess.
@@ -51,6 +61,7 @@ window.Modern = (() => {
     root.querySelector('.m-central').inert = (overlayMode() && browserOpen) || (navOverlay() && navOpen);
     $m('mBrowser').inert = !browserOpen || (navOverlay() && navOpen);
     $m('mNav').inert = navOverlay() ? !navOpen : (navHidden && !railMode());
+    navTitle();
     $m('mNavToggle').setAttribute('aria-expanded', String(navOverlay() ? navOpen : !navHidden));
   }
   // On wide screens the menu slides out of the way (☰) and back; remembered in this browser.
@@ -64,6 +75,15 @@ window.Modern = (() => {
     setTimeout(() => root.classList.remove('m-nav-anim'), 320);
     try { localStorage.setItem(NAV_KEY, hide ? '1' : '0'); } catch { /* private mode */ }
     syncInert();
+    // The first time only: say how to get it back.
+    if (hide && !localStorage.getItem('video-nav-tip')) {
+      try { localStorage.setItem('video-nav-tip', '1'); } catch { /* private mode */ }
+      toast('Menu hidden · ☰ at the top left brings it back');
+    }
+  }
+  // ☰ says what it will do (the owner didn't know it hid the menu on computers).
+  function navTitle() {
+    $m('mNavToggle').title = navOverlay() ? 'Menu' : navHidden ? 'Show the menu' : 'Hide the menu for a bigger picture';
   }
   // auto: opened or closed by a fold, not by you; after folding back the picker returns to your choice.
   function openBrowser(open, auto = false) {
@@ -306,6 +326,7 @@ window.Modern = (() => {
     const sig = rec.map(r => r.key).join('|');
     if (sig === recentSig) return;
     recentSig = sig;
+    $m('mRecent').closest('section').hidden = !rec.length; // nothing watched yet: give the space to the picture
     $m('mRecent').innerHTML = rec.length
       ? rec.map((r, i) => `<button type="button" data-recent="${i}" title="${safe(r.name)}">${logo(r)}<span>${safe(r.name)}</span></button>`).join('')
       : '<p class="m-empty">Channels you watch show up here.</p>';
@@ -490,6 +511,7 @@ window.Modern = (() => {
     if (d.action) {
       const a = d.action;
       if (a === 'home') { openBrowser(false); openNav(false); }
+      else if (a === 'hidenav') hideNav(true);
       else if (a === 'settings') { openNav(false); openSettings(); }
       else if (a === 'add') { openNav(false); openAddDialog(); }
       else if (a === 'channels') setView('list');

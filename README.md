@@ -19,6 +19,7 @@ Around it is a modern navy, brushed-metal control panel, borrowed from our siste
 - The default list now combines **iptv-org**, **Free-TV** and **free streaming services**: Samsung TV Plus, Plex, Pluto TV, Xumo Play, The Roku Channel, Nexonic IPTV and a free Australia/UK/Malta list, about **16,400 channels**. Each channel shows up once: copies from different services and regions are folded into one, with the best-quality working link tried first and the rest kept as backups. Many of the streaming services only play in their home country.
 
 ### Now playing
+- **Dead channels skip themselves:** if a channel won't play, it says so and moves to the next one after 3 seconds (tap **Stay** to keep it; at most 5 in a row; Settings can turn this off).
 - **Everything on one screen:** the channel's name on top, the picture, your 27 presets right under it, then the controls and recently watched; the picture sizes itself so nothing needs scrolling on a computer. **☰** slides the side menu away for more room.
 - **One control bar along the bottom of the picture** (the same in every browser): play/pause and ● LIVE on the left; mute, volume, picture-in-picture, AirPlay and full screen on the right. It fades while you watch and comes back when you move the mouse or tap. Double-click the picture (or press F) for full screen, M to mute.
 - The channel's flag, name, number, country, genre and language, plus a big **Play / Pause** button.

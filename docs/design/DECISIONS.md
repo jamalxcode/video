@@ -139,6 +139,13 @@ The owner asked for "video buffering similar to what was done at radio.sala.comp
 - **27 presets** in 3 rows of 9 (was 18 in 2 rows). Saved presets are kept; the 9 new slots start empty (the store pads saved lists, no migration). Short screens (≤ 800 px tall): 2 rows of 14 logos, names on hover; phones: 7 per row so each button stays at least 44 px wide (4 rows); landscape phones: 3 rows of 9.
 - Still no scrolling on 1512×860 and 1920×1000; 1280×720 and 1100×700 scroll 4–12 px only with the picker open.
 
+## 21. Hide-menu button, Recently watched only when used, clearer logos, auto-skip on (2026-12-23)
+- The owner picked 4, 5, 10 and 11 from a list of 20 suggestions (they hadn't known ☰ hid the menu).
+- **Menu:** a "« Hide menu" item at the bottom of the menu on computers; ☰'s tooltip says "Hide the menu…" / "Show the menu"; the first time it's hidden a tip says ☰ brings it back.
+- **Recently watched** is hidden until you've watched something; the picture gets the space.
+- **Logos:** picker logos are bigger (46×34) on a light tile so dark logos show; channels with no logo, or whose logo fails to load, get a coloured tile with two letters (e.g. "SN" for Sky News), and a failed logo isn't fetched again during the visit, so rows don't jump.
+- **Auto-skip is on by default** (Settings can turn it off; switched on once for saved settings): a channel that won't play shows No signal for 3 s with **Stay** and **Next now**, then moves to the next channel not known to be broken; after 5 in a row it stops and shows the usual No signal screen with Retry.
+
 ## Open items / not verified
 - Not yet tried on a real iPhone, iPhone Duo, Fold or Apple TV after the redesign; the device work was tested with emulated safe areas and hinges (the AirPlay change itself was confirmed by the owner before it).
 - Video's picker swipe fix (§10) hasn't been confirmed on the Fold yet (radio's has).

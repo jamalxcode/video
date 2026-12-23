@@ -599,3 +599,20 @@ body.modern-ui #modernApp{min-height:0}
   #modernApp .m-recent{grid-template-rows:minmax(32px,auto)}
   #modernApp .m-recent button{padding:3px 6px!important}
 }
+
+/* Recently watched is hidden until something has been watched */
+#modernApp .m-section[hidden]{display:none!important}
+/* "« Hide menu": the last menu item on computers (the ☰ alone wasn't discoverable) */
+#modernApp .m-nav-hidebtn{display:none!important;margin-top:4px;opacity:.75}
+#modernApp .m-nav-hidebtn:hover{opacity:1}
+@media(min-width:1050px){#modernApp:not(.m-rail):not(.m-dual-h):not(.m-dual-v) .m-nav-hidebtn{display:flex!important}}
+/* Channel logos: a light tile so dark logos show; wide logos get a wide slot; missing or failed ones a lettered tile */
+#modernApp .m-st-select img,#modernApp .m-st-select .m-fallback{width:46px;height:34px;min-width:46px;object-fit:contain;padding:3px;border-radius:6px;background:#e9f1f7}
+#modernApp .m-initials{display:grid;place-items:center;font:700 13px/1 system-ui,sans-serif!important;letter-spacing:.02em;color:#fff!important;background:hsl(var(--hue,210) 38% 34%)!important;padding:0!important;border-radius:6px;text-transform:uppercase}
+#modernApp .m-st-select .m-initials{width:46px;height:34px;min-width:46px}
+#modernApp .m-preset .m-initials{width:30px;height:22px;font-size:10px!important;margin:2px auto 0}
+#modernApp .m-recent .m-initials{width:28px;height:20px;min-width:28px;font-size:10px!important}
+#modernApp .m-now-logo .m-initials{width:100%;height:100%;font-size:14px!important}
+@media(max-width:620px){
+  #modernApp .m-st-select img,#modernApp .m-st-select .m-fallback,#modernApp .m-st-select .m-initials{width:40px;height:30px;min-width:40px}
+}
