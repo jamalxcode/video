@@ -1,6 +1,6 @@
 # video.sala.company: design decisions
 
-**Updated:** 2026-12-23 (buffering, divider, filter bar)
+**Updated:** 2026-12-23 (buffering, divider, filter bar, Safari fixes, control bar)
 **Live:** https://video.sala.company (GitHub Pages, deployed from `main`)
 **Pre-redesign rollback:** branch `backup/pre-redesign-2026-11-09` at `6a6b585` (the wood-cabinet TV and cable guide). Don't overwrite it.
 **Related:** [implementation and testing notes](IMPLEMENTATION-NOTES.md) · [conversation record](../conversations/2026-11-02_to_2026-12-23.md) · the radio this design follows: [jamalxcode/radio](https://github.com/jamalxcode/radio) and its `docs/design/DECISIONS-2026-11-09.md`
